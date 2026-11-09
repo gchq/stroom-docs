@@ -190,7 +190,10 @@ This needs _Pipeline Stepping_, and the [tools and permissions for builds]({{< r
 
 The Field mapping section of a pipeline the agent didn't generate is made in one of these ways:
 
-* **A translation XSLT**: the agent writes the section itself, from reading the XSLT, as no mapping is kept with it.
+* **A translation XSLT**: the agent steps the XSLT over the sample streams and documents the Events it writes.
+  It writes a table of the fields every event type has, then a section for each event type, named by its `TypeId`, or by its action element (e.g. `Authenticate`) where it has no `TypeId`, with event types of roughly the same fields grouped together.
+  Each field shows the values the sample's events got, with no _From_ column, as where each value is read from is in the XSLT.
+  The same is done for an XSLT the agent generated but that has been edited by hand so that most of its Events are no longer what its mapping writes.
 * **An indexing XSLT**: the section lists the fields of the documents it writes, how often each is set and its values, but not where each comes from.
 * **A discovery pipeline**: the section lists the fields of the documents it writes from its raw streams, as for an indexing XSLT.
 * **A CEF XSLT**: the section is the mapping that the CEF lines it writes imply, whether it sends them to Kafka or writes them to a file, and even when the CEF is written by an XSLT it imports.

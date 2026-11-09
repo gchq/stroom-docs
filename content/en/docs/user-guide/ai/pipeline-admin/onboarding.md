@@ -54,7 +54,9 @@ The agent then works through the plan with you, which you can follow in its task
    Samples can be text you give, streams already in Stroom, or files you upload; files are profiled once the feed is made and they have been uploaded to it.
 1. **The events pipeline**: A feed, the samples uploaded to it, a pipeline from one of your pipeline templates, and a translation XSLT generated from a field mapping the agent drafts and you agree.
    Every record of the samples is stepped through it, processing is started, the Events it writes are checked against the event-logging schema, and the source's notes and documentation are written, with its field mappings.
+   The agent can't start indexing or promote the build until the pipeline's documentation is written, and the build's status shows the documentation as pending until then.
    The agent asks about indexing (the backend, cluster, index template and field naming) only once the build has Events.
+   If you say to leave indexing (or another stage) for later, the agent records it and doesn't press on with that stage.
 1. **Indexing**: An index plan drafted from the Events (following a field convention such as ECS where you want one), the index document, and an indexing pipeline, verified with test searches, and documented.
 1. **CEF output** (if you want it): A CEF mapping of the Events, a pipeline for it, stepped and documented.
 1. **Promotion**: The build's layout is shown as a tree for you to confirm, then its new documents are moved into place, working copies of documents already in production are written back over them (after a backup), and the build's processor filters are handed over disabled, for you to enable.
@@ -73,6 +75,123 @@ For text that isn't XML or JSON, the agent writes a {{< glossary "Data Splitter"
 It is run on the samples, and through Stroom's own Data Splitter parser, which must read the samples as the agent expects before the Data Splitter is saved.
 Its read buffer is sized for the longest record in the whole of the sample streams, not just the part the agent profiles, as a record longer than half the buffer is lost.
 For delimited text, the Data Splitter isn't saved while any record has more cells than the header (usually a value holding the delimiter, which needs a quote), or while a quoted value spans lines that the Data Splitter would split into separate records.
+
+The agent tells these formats apart: RFC 3164 and RFC 5424 syslog, CEF (with or without a syslog header), LEEF, key=value lines, and timestamped text in several time layouts (ISO 8601 with a space or `T`, bracketed, Apache and US).
+Beyond the shapes it detects, the agent writes the Data Splitter itself, and it is checked against the samples and Stroom's parser in the same way before it is saved.
+
+
+#### Several Formats in One Feed
+
+A feed whose lines come in two or more formats, each at least a tenth of its records, is profiled as _mixed lines_, with each format's share of the records and an example of each.
+A feed mostly of one format is treated as that format.
+
+The Data Splitter then has one part per format, tried in order, and the first part that fits a record reads it.
+Every format present gets a part, even one under a tenth of the records, and timestamped text gets a part for each shape of its time.
+Each record carries the name of its format in a `variant` field, and the field mapping is drafted for each format separately, so each has its own time field and time format.
+A record that no part can read is kept whole as `unparsed`, rather than lost.
+
+
+#### Stack Traces
+
+Lines that continue an entry are grouped with it before formats are judged, so a stack trace doesn't hide a feed's format.
+These include indented lines, Java frames (`at ...`), `Caused by:`, `Suppressed:` and `... 12 more` lines, exception lines (e.g. `java.lang.IllegalStateException: ...`) and Python tracebacks.
+
+An entry and its trace are one record, with the trace kept whole in a `continuation` field.
+The exception the trace starts with and its message become the fields `exception` and `exception_message`, not a kind of event.
+The agent asks you how much of each trace the Events keep: all of it (the default), its first 20 lines, or only the exception line.
+
+
+#### Key=Value Variations and LEEF
+
+Key=value logs vary a lot between products, and the agent reads these common variations:
+
+* **Text around the pairs** (e.g. iptables' `IPTABLES-DROP: IN=eth0 … DF PROTO=TCP SYN`, or OpenLDAP's `conn=1 op=0 BIND dn=…`): each run of words that isn't a pair is kept as a `words` field.
+  When every record starts with the same few words, such as a time and a host, they become fields of their own.
+* **Pairs separated by `, ` or `; `** (e.g. Cisco ISE, Postfix and sudo): the agent detects the delimiter.
+  Values run to the next delimiter, keys can hold spaces (`Device IP Address=`), and a trailing delimiter is allowed.
+* **`key:"value"` pairs** (e.g. Check Point's Log Exporter, `action:"Accept"; ifdir:"inbound"`), including in a syslog record's structured data.
+* **LEEF 1.0 and 2.0** (IBM QRadar), alone or after a syslog header: the header's fields, then the attributes, split by the delimiter the header declares (LEEF 2.0) or by a tab (LEEF 1.0).
+* **Syslog messages** that are key=value in some records and plain text in others: each record's form is recorded in a `message_format` field.
+
+Quoting is read correctly or kept, not lost: escaped quotes inside quoted values (`msg="said \"hi\""`), quoted values holding `=` or `|`, Windows paths, single quotes, and CEF's escaped `\=` and `\|`.
+A key=value line with an unclosed quote is kept whole as `unparsed`.
+
+If a message field has the same name as a syslog header field (e.g. Palo Alto's `app` and the syslog `app`), Stroom keeps both, and the field mapping reads the message's value by its position (`data[@name='app'][2]`).
+
+
+#### Events over Several Lines
+
+Some sources write one event over several lines that share a key.
+In Linux auditd, for example, each line is `type=X msg=audit(1791709234.390:4506): ...`, and the lines sharing an `audit(...)` value are one event.
+The agent finds the field that ties consecutive lines together and the field that names each line, and suggests a key only when the lines of one event are of different kinds, so that lines written in the same second aren't taken for one event.
+
+Consecutive lines sharing the key become one record, with each line's fields nested under its name (e.g. `SYSCALL/exe`).
+The time comes from an epoch in the key where there is one, otherwise from a line's own time field, and the kind of event comes from the first line's name.
+This works for any key=value lines tied by a field, such as auditd's raw output, auditd forwarded by `audispd` (with its `node=` host kept), `ausearch` output (its `----` and `time->` separator lines are passed over) and an application's transaction log.
+
+Some sources put the key only on marker lines between sections.
+ModSecurity's serial audit log, for example, writes each transaction as sections marked `--5f005215-A--`, `--5f005215-B--` … `--5f005215-Z--`.
+The agent recognises any markers of that shape, where one token holds over a run of markers (the key) and another changes (the section's name).
+Each transaction becomes one record, with each section kept whole under its marker's name (e.g. `B/text`), and `Key: value` lines inside a section are read as fields.
+
+Lines tied by a key held in plain text (e.g. a PostgreSQL session id, or a request id in brackets) aren't detected, as picking the right token from free text would be guesswork.
+The agent asks you which value ties an event's lines together, and uses that as the key.
+
+{{< warning >}}
+Lines of different events that interleave aren't put back together: the agent warns you, and each such event is read as several records.
+`ausearch -i` (interpreted) output isn't key=value, so give the agent raw output instead.
+{{< /warning >}}
+
+Stroom's parser removes characters that XML doesn't allow before reading the text.
+The agent names any it finds, and where they separate fields (e.g. `\x1d` in auditd's ENRICHED format), advises a {{< pipe-elm "FindReplaceFilter" >}} before the parser to turn them into spaces.
+
+
+### Timestamps
+
+Every Event gets a valid `TimeCreated`.
+Where the source doesn't give a full time, you decide where the rest comes from:
+
+Case | What the agent does
+-- | --
+No time at all | Asks whether to use the time Stroom received the stream (`ReceivedTime`) or created it (`CreatedTime`), both approximations, or to leave it to you. The processing time is never used.
+Only a time, with the date in a header line (e.g. `Log opened 2026-10-11`, then `22:14:03 ...`) | The Data Splitter reads the header as a record of its own and carries its date onto each line after it, as `header_date`. The header writes no Event, and a later header (e.g. `Day changed to ...`) replaces the date.
+Only a time, with no header | Asks whether the date comes from when Stroom received or created the stream, or from a date in the file name (`RemoteFile`) where the sample has one.
+Times that pass midnight in a log of times only | Adds a day when a time goes back past the one before it.
+Some values don't match the time format | Names the other time layouts, with an example of each, before saving, so that each layout is read.
+A record whose time won't parse | Only if you agree, writes the received time for that record and logs a warning naming it.
+
+A time with no zone or offset is never assumed to be UTC, so the agent asks which time zone the source writes in.
+You can choose UTC, a zone the records themselves name, or an offset guessed from how far the sample's latest time is from when Stroom received it, or name another zone.
+Until a zone is set, the build warns that Stroom would read those times as UTC.
+Times that carry their own zone or offset, and epoch times, need no answer.
+
+Where the records give their zone themselves, in a field or a stream meta attribute, you can choose to have each time read in its own record's zone, with a default zone you choose for records that give none.
+Stroom reads IANA zone names (e.g. `Australia/Sydney`), `UTC` and offsets such as `+10:00` or `UTC+10`.
+Offsets whose meaning is plain but that Stroom can't read (e.g. `+5:30` or `+10.5`) are rewritten so that it can.
+Abbreviations such as `AEST` are mapped to a zone only as you say, as some (e.g. `IST` and `CST`) stand for more than one zone.
+Before saving, the agent checks the sample's zones as Stroom will read them, and names any that Stroom couldn't read, as Stroom would otherwise read those times as UTC, with only a warning in its logs.
+
+{{< note >}}
+When stepping, a line just after midnight in a log of times only shows the day before, though processing gives the right day.
+This is because stepping keeps {{< xslt-func-link "put" >}} and {{< xslt-func-link "get" >}} to one record.
+A date from a header line is carried by the Data Splitter, so it is the same in both.
+{{< /note >}}
+
+The agent doesn't use {{< xslt-func-link "format-date" >}} to complete a time without a date.
+It fills a missing date from the stream's create time, and for a time later than that, goes back a whole month rather than a day, which suits syslog's missing year but not a log of times only.
+
+
+### An Index That Already Exists
+
+Before a build's first sample run into Elasticsearch, the agent checks whether the index name already holds documents, and stops if it does.
+It checks again whenever it is told the index was dropped, and warns you early, when the index template is agreed.
+
+The agent's reply lists each data stream and index your cluster admin must delete before indexing, with the `DELETE` request for each, for them to run by hand.
+Alternatively, choose another index name.
+An alias is listed by the data streams and indices it points at, and an index name with variables (e.g. `ecs-acme-{year}`) is checked against every index it could match (`ecs-acme-*`).
+
+An empty index, or a cluster that can't be reached or read, doesn't stop processing, but the approval notes it.
+The check needs Read permission on the pipeline's {{< stroom-doc "ElasticCluster" >}} document.
 
 
 ## Discovery Indexes
@@ -105,6 +224,13 @@ An events pipeline whose translation looks values up in a table that hasn't been
 ## What You are Asked
 
 The agent asks you when something is yours to decide: the source's name and feed, which samples to use, how to map fields it can't place, which event-logging version to write, whether to keep a field you edited by hand.
+It also asks, in a form where the chat can show one, how much of each stack trace to keep, where a missing time or date comes from, which time zone the source writes in (or which field gives each record's zone, and what any zone abbreviation means), and whether records whose time won't parse get the received time.
+Where your environment holds its own fork of the event-logging schema, you choose the schema first and then its version, and the versions are offered newest first (by version number), so the newest is the default.
+When one feed carries events from several products, the agent asks for each product's system name, or whether they are one system, rather than giving every event the same name.
+
+Some things are left for you or the agent to decide in the field mapping.
+A format with no time or host of its own is named in the draft's notes, and the agent doesn't invent a constant for it.
+A kind of event drafted as `Unknown` still needs its action element chosen.
 Changes that create or move documents, or start processing (a new feed, pipeline or processor filter, reprocessing, promotion), ask you first in a short form.
 Saving the build's own drafts (an XSLT, a text converter, documentation) doesn't, as those stay in the build folder until promotion, even once the chat has read data (see [Approvals]({{< relref "../ask-stroom-ai/using-the-chat#approvals" >}})).
 
@@ -117,6 +243,11 @@ Give samples as text in the chat, as streams already in a feed, or as files on y
 For files, the agent gives you a command to run in your terminal, which posts each file to Stroom as you (with your API key, from the `STROOM_API_KEY` environment variable); your key is never put in the chat or the command.
 The commands post to Stroom's MCP endpoint (`/mcp/upload`), so they need the endpoint turned on, the _Use MCP Tools_ permission and an API key; without those, upload the files on the feed's **Data** tab instead.
 The commands must be run within 15 minutes (by default); any Stroom node can take them, even after a restart.
+
+{{< note >}}
+Uploading a stream's data on the **Data** tab as a plain file keeps none of its original Meta (receipt headers) or Context: it gets only the attributes typed into the upload's Meta box, plus `RemoteFile`, `Feed`, `Type`, `UserAgent` and `UploadedBy`.
+A translation that reads a value with {{< xslt-func-link "meta" >}} (e.g. a system or file name) then gets nothing, so use the feed's own streams as samples, or upload a zip of the stream's parts.
+{{< /note >}}
 
 
 ## What You Need

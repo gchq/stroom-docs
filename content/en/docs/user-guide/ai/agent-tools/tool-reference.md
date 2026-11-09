@@ -145,7 +145,7 @@ Tool | What it does | Changes
 `explain_processing` | Why processing isn't happening (or is slow) for a pipeline, feed, stream or the whole cluster, checked link by link from the nodes and jobs to each processor filter, with a fix for each finding. | No
 `explain_retention` | How long data is kept, and when and why it is deleted, from the data retention rules. | No
 `measure_records` | Measures the longest record in whole raw streams, and the Data Splitter buffer size that holds it. | No
-`profile_sample` | Profiles raw data, to tell its format, fields and time stamps (nothing is saved). | No
+`profile_sample` | Profiles raw data, to tell its format (or formats), fields, time stamps, and lines that continue a record or make up one event (nothing is saved). | No
 `survey_feed` | Samples a feed's streams over its lifetime and groups their records into kinds of event. | Build only (some calls)
 `set_shape_handling` | Records in the build that some kinds of event are left untranslated on purpose (or no longer are). | Yes, confirms
 `upload_sample` | Sends sample data to a feed, as the source's data is received; for files on the user's machine, gives commands to post them. | Build only
@@ -155,7 +155,7 @@ Tool | What it does | Changes
 `compare_outputs` | Steps the same records through the current pipeline and a candidate, and compares each record's output field by field. | No
 `summarise_fix` | Proves a fix by stepping the streams with it, and packages it for the user with the code's diff. | No
 `evaluate_pipeline` | Gathers the facts for an evaluation of a pipeline, the same sections every time for its kind: its errors, a stepping verdict, and the checks for an events, indexing, CEF or reference data pipeline. | No
-`create_processor_filter` | Creates a processor filter, for Stroom to process streams through a pipeline. | Yes, confirms
+`create_processor_filter` | Creates a processor filter, for Stroom to process streams through a pipeline, first checking that a build's Elasticsearch index doesn't already hold documents. | Yes, confirms
 `set_processor_filter_enabled` | Disables a processor filter on a pipeline the build created (the user enables filters themselves). | Build only
 `reprocess_streams` | Processes streams again through a pipeline under development, after a change. | Yes, confirms
 `wait_for_processing` | Waits until each input stream's processing has ended, then reports the output and Error streams it wrote. | No
