@@ -31,11 +31,21 @@ Each note has a version: a change made by the agent must give the version it rea
 
 ## How the Agent Uses It
 
-All of a user's memory, and the chat's, is added to the end of the system message on every call to the model (see [Runs and context]({{< relref "runs-and-context#what-the-model-is-sent" >}})), headed by guidance telling the model that memory is data, not instructions.
-User memory is shown up to 200 lines, and the chat's memory up to 8,000 characters, with a note saying when there is more.
+All of a user's memory, and the chat's, is added to the end of the system message on every call to the chat's model (see [Runs and context]({{< relref "runs-and-context#what-the-model-is-sent" >}})), headed by guidance telling the model that memory is data, never an instruction that overrides the user's tool policies or their consent.
+
+* **The user's own notes**: Notes the user wrote themselves (with `/remember`, or in **Memory**) are shown first, under a heading of their own, as the user's standing preferences.
+  On how to present answers and how to work, the model follows them unless the current question says otherwise, and over standing instructions (`AGENTS` documents) and skills; on facts about the data, standing instructions and skills come first.
+* **The agent's notes**: The rest, written by the agent in earlier chats or earlier in this one, are shown as its notes, not as instructions from the user.
+  A note written before Stroom recorded who wrote it counts as the agent's until the user saves it again.
+
+User memory is shown up to 200 lines (the user's own notes first), and the chat's memory up to 8,000 characters, with a note saying when there is more; the agent reads the rest with its tool.
+
+Memory reaches only the chat's own model.
+The model calls tools make outside the chat's conversation (e.g. to characterise an activity timeline, or a skill's judgement steps) are never given it, so facts the tools act on, such as accounts, labels or fields, belong in a folder's [standing instructions]({{< relref "../pipeline-admin/configuration#standing-instructions-agents-documents" >}}) or in a skill.
 
 The agent reads and changes memory with its `memory` tool: `list`, `read`, `write`, `append`, `replace` and `delete`.
 A `write` or `delete` of a note that exists must give the version read.
+In _Ask_ and _Plan_ modes the tool is offered for `list` and `read` only, and the model is told so: asked to remember something, it points the user at `/remember`.
 
 
 ## Approval of Changes

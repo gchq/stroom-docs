@@ -22,6 +22,7 @@ Attach the pipeline (or its Stepping view) to the chat, or name it.
 * **What it processes**: The feeds a pipeline's processor filters select (through dictionaries and stream ids too), and the filters' progress.
 * **Its dependencies**: The documents it uses, and those that use it.
 * **Its reference data**: The lookups its XSLTs make, which maps they read, and the pipelines and feeds that load each map.
+* **Its XSLTs by stage**: Each XSLT the pipeline runs, its own or inherited, as a pre-process, the translation, a decoration, an output for a later XSLT, or indexing, told by what it reads and writes (see [Which XSLT is the translation]({{< relref "existing-translations#which-xslt-is-the-translation" >}})).
 * **Its translation**: What an XSLT does to an event, and, for a translation Stroom generated, the field mapping it was made from.
 
 > _"Explain what the ACME-EVENTS pipeline does to a login event, and which parts come from its template."_
@@ -39,26 +40,45 @@ With a pipeline's Stepping view attached, the agent sees the selected element's 
 * **Comparing outputs**: It can step the same records through the current pipeline and a candidate (draft code, or a new version), and compare each record's output field by field.
 
 XSLT the agent writes is compiled with Stroom's own XSLT engine and functions, and checked against the event-logging schema and quality rules (a full UTC time stamp; the System's name and environment, Generator, Device and TypeId present; one action under EventDetail; no empty elements) before it is saved.
-It may not call functions that reach outside Stroom.
+It may not call functions that reach outside Stroom, unless the XSLT it replaces already calls them: that is code your site wrote by hand, and it is kept (see [Calls Outside Stroom]({{< relref "hand-edits#calls-outside-stroom" >}})).
 
 > _"Step stream 4567 through this pipeline: why are records 12 to 15 producing errors?"_
 
 
 ## Changing Production Pipelines
 
-The agent doesn't change production documents in place.
-Instead, in a [build]({{< relref "onboarding#how-a-build-works" >}}):
+The agent never changes a promoted pipeline, or the code it runs (its XSLTs and text converters), in place.
+Instead, in a [build]({{< relref "onboarding#how-a-build-works" >}}), it makes:
 
-* **New version**: A production pipeline's next version, with its translation written anew from a field mapping, keeping the reference data lookups you choose.
-* **Working copy**: A copy of a source's pipeline (or XSLT) with exactly the original's structure and settings, to change and test.
-* **New output**: A further pipeline for a source's Events, e.g. CEF (ArcSight Common Event Format) output, or forwarding.
+* **A new version**: A promoted pipeline's next version, either copied with exactly the original's structure and settings, to change and test, or with its translation written anew from a field mapping, keeping the reference data lookups you choose.
+* **A new output**: A further pipeline for a source's Events, e.g. CEF (ArcSight Common Event Format) output, or forwarding.
 
-When it is done and checked, promotion writes working copies back over the production documents (after a backup), and puts new versions where their type's destination is.
+A new version copies the production XSLT as it is, so any edits you made to it by hand come with it (see [Hand edits]({{< relref "hand-edits" >}})).
+To change a translation, the agent [starts a build from it]({{< relref "existing-translations" >}}): the copy's XSLT is read back into a field mapping and a catalogue of its event types, which you confirm before the change is made, even for a translation written by hand.
+
+The copy keeps inheriting what the original inherits, and the result says which template that is, flagging one unlike its predecessor's or its siblings', or an XSLT of its own where the template supplies one.
+
+The tools propose the new version's names, and you confirm or edit them in a form:
+
+* **The pipeline and its documents**: The version in the name goes up by one (`V1.0` to `V1.1`, with `V2.0` offered instead).
+  A name with no version is taken as `V1.0`, so its next version is `-V1.1`.
+  A version that is part of the source's name (e.g. `CISCO-ASA-V9-EVENTS`) isn't the pipeline's version.
+* **An Elasticsearch index**: The version in the index name goes up (`acme-events-v1` to `acme-events-v2`), and a name with none gets `-v2`.
+  The build gets a new Elastic Index document for the new index.
+* **Names for the new version**: A new version's name must be the original's with a newer version in the same place, or with `-V<n>` added; any other name is refused, giving the name expected.
+  The build's documents named for the previous version (e.g. its XSLT) are renamed for the new one.
+* **Names already taken**: A name the original uses is refused.
+  So is an index name that the cluster already has (a data stream, index or alias, even an empty one) or that another Stroom document names, and the next free name is proposed instead; it is checked again when the new version first processes.
+
+The new version's index is the build's own, so the production index is never written to, emptied or dropped.
+A copy of a production Lucene indexing pipeline writes to a test index in the build until promotion (see [Builds and promotion]({{< relref "builds-and-promotion#what-a-build-holds" >}})).
+
+When it is done and checked, promotion puts each new version in a version folder beside its predecessor's (e.g. `Events/V1.1` beside `Events/V1.0`), and the current version runs on unchanged until you retire it (see [After promotion]({{< relref "builds-and-promotion#after-promotion" >}})).
 Promotion shows you the layout as a tree first, and asks before it changes anything.
-A working copy keeps any edits you made by hand to the production XSLT (see [Hand edits]({{< relref "hand-edits" >}})).
-If a production document is changed after its working copy is made, promotion shows you how the two differ and asks which to keep.
 
-The agent can also change a pipeline it made: its elements' properties, and the reference data its XSLT looks up (a feed and its loader pipeline).
+Only documentation is changed in place: a production pipeline's or index's documentation, or an evaluation report, is changed through a working copy in the build, which promotion writes back over the original after a backup.
+
+The agent can also change a pipeline it made in the build: its elements' properties, and the reference data its XSLT looks up (a feed and its loader pipeline).
 
 > _"Make a new version of the ACME-EVENTS translation that maps the new `src_zone` field."_
 
@@ -78,6 +98,7 @@ The agent can also change a pipeline it made: its elements' properties, and the 
 * **Reprocessing**: After changing a pipeline under development, it can process streams again through it (asking you first), at most 10 streams at a time.
   As for a new processor filter, the pipeline's current code must first have stepped clean: after a change to its XSLT or text converter, the agent steps the streams again until they are clean, then reprocesses.
   Stroom marks the earlier output of those streams deleted once the new output is written, but removes nothing from an index: before reprocessing into an Elasticsearch index that already holds those streams' documents, you are given the request to drop it (for your cluster admin); a build's own Lucene index is emptied once you approve.
+  A production index is never processed into, emptied or put up for dropping: an index is production's when a pipeline outside the build writes to it, or an index document outside the build names it.
   An Elasticsearch data stream keeps the mapping it was made with, so a changed index template only applies once it is dropped.
 * **Verifying an index**: The agent verifies indexed events through Stroom, as a dashboard searches, never by querying the backend: the sample's streams, an exact match on each key field, and a time range, each search kept to the sample's streams, with each hit traced back to the record it came from.
   Some searches give a wrong answer without an error, and the agent avoids them: on Lucene, STARTS_WITH, ENDS_WITH, CONTAINS on a keyword field, a range on a text field, and IN with a value holding a space find nothing; on Elasticsearch, a wildcard on an `ip` field (use a CIDR range), STARTS_WITH and CONTAINS find nothing, and IS_NULL and IS_NOT_NULL match every document.
@@ -169,7 +190,13 @@ Version control | Who changed the documentation, when, and what changed.
 
 The agent describes each field by what it means for this source, from its name, its values and any vendor documentation you gave it, and says when a meaning is unconfirmed.
 The descriptions are kept with the documentation, so an update only describes new fields.
+The sample values come from the sample's records and, for a build that surveyed its feed, from the survey's examples of each kind of event too, so rarer kinds have values of their own.
+An empty sample values cell says why, e.g. _(no sample record reaches this rule)_.
+An indexing pipeline's documentation says what reprocessing does to its index, from its own settings: Elasticsearch first deletes a reprocessed stream's documents (unless `purgeOnReprocess` is off), whereas Lucene only adds documents, so a stream indexed again is there twice until its shards are deleted.
+A group pipeline of an [aggregated feed]({{< relref "aggregated-feeds" >}}) is documented as a translation of its group's source types, naming the feed's registry for what becomes of the others.
 The Field mapping is laid out by event type by default; an `AGENTS` document's `## Documentation` section (`- field mapping: compact`) can choose a single compact table instead (see [Standing instructions]({{< relref "configuration#standing-instructions-agents-documents" >}})).
+Each event type's section is headed by its `TypeId`, with each rule that recognises it listed as one of its ways, saying what it is recognised by.
+For a [build of several feeds]({{< relref "several-feeds" >}}), the section says which feeds' streams were stepped, and an index fed by several pipelines says where a field's source differs from one pipeline to another.
 
 The documentation is also how a feed is explained to the people who search it: asked what a feed holds or what a field means, the agent answers from it.
 

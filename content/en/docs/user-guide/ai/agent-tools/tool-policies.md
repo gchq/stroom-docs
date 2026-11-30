@@ -57,8 +57,8 @@ The policy dialog sets:
 Category | Tools for
 -- | --
 Core | Documents, folders and their instructions, the date and time, and working tools: questions, the task list, memory and workspace files.
-Search | StroomQL queries, events and data sources.
-Content | Creating and changing Stroom documents: translations, pipelines, feeds, queries, dashboards and their charts and search extractions, and documentation.
+Search | StroomQL queries, events, data sources and reading annotations.
+Content | Creating and changing Stroom documents: translations, pipelines, feeds, queries, dashboards and their charts and search extractions, and documentation; and adding to annotations.
 Indexing | Indexes, their fields, and Elasticsearch index templates.
 Processing | Streams, processor filters and tasks, sampling and stepping.
 Administration | Configuration properties and server tasks.

@@ -54,6 +54,8 @@ The agent proposes changes rather than making them where it can: a change to a q
 * _"Onboard the ACME firewall logs; samples are in stream 123"_ (see [Onboarding a data source]({{< relref "../pipeline-admin/onboarding" >}}))
 * _"Index the raw ACME JSON as it is, so I can see what's in it"_ (a discovery index)
 * _"Load the asset list in stream 789 as reference data"_
+* _"Assess the AZURE-AUDIT-EVENTS feed for the sources it carries"_, then _"Onboard ExchangeOnline and MicrosoftTeams as a Messaging group"_ (see [Aggregated feeds]({{< relref "../pipeline-admin/aggregated-feeds" >}}))
+* _"Look up the opcode names from each stream's context data"_ (see [Enriching records from context data]({{< relref "../pipeline-admin/onboarding#enriching-records-from-context-data" >}}))
 
 
 ## Pipelines and Translations
@@ -84,10 +86,72 @@ The agent proposes changes rather than making them where it can: a change to a q
 ## Searching
 
 * _"How many failed logins were there per user in the last 7 days?"_
+* _"Show the 10 users who uploaded the most MB to unsanctioned sites last week, by site domain"_ (on an Elastic Index, worked out by Elasticsearch with ES|QL: see [Totals and rankings on Elasticsearch]({{< relref "analytics#totals-and-rankings-on-elasticsearch" >}}))
+* _"Find users who plugged in a USB device and then copied a file to it within 10 minutes on the same host"_ (found by Elasticsearch with EQL across Elastic Indexes, or by a two-step windowed join on other data sources: see [Sequences of events]({{< relref "analytics#sequences-of-events" >}}))
+* _"Which field holds the recipient ID in the Email index?"_
+* _"Find emails about data exfiltration over email"_, where the index has a dense vector field (a semantic search: see [Dense vector fields and semantic search]({{< relref "analytics#dense-vector-fields-and-semantic-search" >}}))
 * _"Write a StroomQL query for DNS lookups of domains no one looked up last month"_ (offered as a button to create the query)
 * _"Show me the events behind the top 5 rows."_
 * _"Which of these events have a `Proxy` element, and what's in it?"_
 * A new dashboard, classic or StroomQL, which the agent asks how to build and then offers as a button (see [Building dashboards]({{< relref "dashboards" >}})): _"Build me a dashboard of web traffic by host, with a data preview"_
+
+
+## Activity Timelines
+
+See [Activity timelines]({{< relref "activity-timelines" >}}).
+
+* _"Build a timeline of alex.chen's activity over the past 7 days"_ (the themes and tasks of their work, after a form asking how much of it to give the model)
+* _"Build sam.patel's timeline for 2026-10-20 from the endpoint and VPN logs"_ (naming the sources skips the form that asks for them)
+* _"Build a timeline for the logon ids alex.chen and alex.chen\_a last week"_ (several accounts of one person; a person id works too, and accounts an `## Accounts` line links are found for you)
+* _"Treat code 4801 as an unlock"_ or _"Treat Badge-In as the start of being on site, by Site"_ (giving a type of event its role)
+* _"Show alex.chen's spans by host yesterday"_ or _"Show the spans by account"_ (the finest spans, in the lanes you choose)
+* _"Group the proxy events by destination domain"_ or _"Treat 10 minutes with nothing as idle"_
+* _"Include anything done to their account"_ (events whose target is the person, in lanes of their own)
+* _"Move s14 into the budget theme"_, _"Merge the two budget themes"_ or _"Rename the third theme to Review the incident"_
+* _"Show only the software development theme"_ (redrawn from the saved tables, with no new search)
+* _"Which events make up the budget task?"_, or click a bar to keep its tooltip, then its count of events, to list them
+* _"Total the bytes sent in each task"_
+* _"Put this timeline on a dashboard"_ (a dated snapshot at the detail you choose, as a Data Connection and chart)
+
+The agent proposes leaving out noise it finds, such as a service polling a site, in a form; to leave something out of everyone's timelines, add an `## Exclusions` line to an `AGENTS` document (see [Leaving out noise]({{< relref "activity-timelines#leaving-out-noise" >}})).
+
+
+## Comparing Activity
+
+See [Comparing activity]({{< relref "compare-activity" >}}).
+
+* _"Has anything changed in alex.chen's activity this month?"_
+* _"Compare sam.patel's last two weeks with the six months before"_
+* _"Has this person's activity changed in the 90 days before they left?"_
+* _"…compared with their team"_ (peers are only compared when you ask)
+* _"…using the share name for access"_ or _"…including changes made to their account"_
+* _"They were on leave 2026-08-03 to 2026-08-14"_ or _"2026-09-01 to 2026-09-05: approved data migration"_ (days left out of the scoring)
+* _"Explain how the out-of-hours finding was worked out"_ or _"Explain why alex.chen wasn't flagged for uploads on Tuesday"_ (step by step from the last comparison, with no new query)
+* _"Who in the proxy logs has the most unusual activity this half-year?"_, then _"only the uploads"_ (screening everyone, asked first when it is large)
+* _"Leave out anything starting svc\_"_ or _"Screen the service accounts too"_
+* _"Find an identity source for these accounts"_ (an index tying people to their accounts, offered as an `## Accounts` line)
+
+
+## Skills
+
+See [Skills]({{< relref "skills" >}}).
+
+* _"Which skills do we have for leavers?"_, or `/skills leaver`
+* `/skill:user-activity-timeline user=alex.chen days=1`
+* _"Run the removable media skill for the top 10 in people-ranked.csv"_ (a skill run for several people, after a population screen)
+* _"Save this as a skill"_, after the agent has done something you will want done again
+* _"Start a skill from the leaver review template"_
+* _"Check the skills in /Security"_
+* _"Record my edit to the skills"_, after editing a `SKILLS` document by hand
+
+
+## Annotations
+
+See [Annotations]({{< relref "annotations" >}}).
+
+* _"What's in case 42?"_ or _"Which cases are assigned to the insider team?"_
+* _"Add the high-confidence rows of skill-findings.csv to case 42, with a comment summarising them"_ (shown to you in a form before anything is added)
+* _"Start a case for alex.chen with the USB copies from this table"_
 
 
 ## Dashboards, Tables and Charts
@@ -138,6 +202,8 @@ Secrets are masked.
 * `/remember The ACME feeds are owned by the network team.`: Adds a fact to your memory, loaded into every chat.
 * _"Remember that our firewall events go to the FW-EVENTS index."_
 * _"Suggest standing instructions for /Feeds/Acme from my recent chats."_: Proposes the choices you keep making as the folder's `AGENTS` document, for you to review and apply (see [Suggesting standing instructions]({{< relref "../pipeline-admin/configuration#suggesting-standing-instructions" >}})).
+* _"Check the standing instructions for /Feeds/Endpoint."_: Points out what the tools can't apply as written in the folder's `AGENTS` documents, with fixes (see [Checking standing instructions]({{< relref "../pipeline-admin/configuration#checking-standing-instructions" >}})).
+* _"Show the times in UTC"_, when you want another zone than your Stroom preference (see [Times and time zones]({{< relref "using-the-chat#times-and-time-zones" >}}))
 * `/compact` when a long chat is running out of context, or `/new` to start afresh.
 
 See [Using the chat]({{< relref "using-the-chat#commands" >}}) for every command.

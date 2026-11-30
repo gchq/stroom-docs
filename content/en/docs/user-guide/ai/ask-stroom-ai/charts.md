@@ -72,12 +72,34 @@ Sankey | A source and a target, with an optional value | Flows from one thing to
 Chord | A source and a target, with an optional weight | Who links to whom round a circle, for a few dozen nodes.
 Sunburst | A name and up to five further levels, with an optional value | A whole split by levels, as rings.
 Gauge | A value, with an optional name | A value against its range, e.g. the latest or the maximum.
+Timeline | A start, an end and a label, with an optional lane, colour and detail, and optionally an id and parent to nest bars | Spans of time in lanes, e.g. each host's sessions over a day; the start and end formatted as Date Time.
 
 Sankey, network and chord charts can follow more than two columns, e.g. source IP, then destination IP, then port.
+
+A timeline draws a bar for each row from its start to its end, in a lane for each value of its lane column, coloured by its colour column (or its label), with the colours taking the most time given their own and the rest grey.
+Each bar's label is drawn in it, cut to fit, and left out where the bar is too narrow.
+Bars that overlap in a lane are drawn one under another, and a row that ends as it starts is a diamond.
+Where the rows have an id and a parent (e.g. an activity timeline's themes, tasks and activities), each bar is drawn directly above its children, the broadest level first.
+A row with a start but no end (e.g. a session still open) is drawn to the end of the data's time, faded with a dashed outline.
+Rows that end before they start, or have no label, are left out and counted in the chart's render report.
+Hovering over a bar shows its whole label, from, to and duration (with its active time, where the table has it), its count of events, its type and its detail.
+It zooms along its time axis with a slider, and clicking a bar selects its label, lane, id and interval, so a selection filter narrows the dashboard to that bar's time, or to its events.
+A timeline is always this generated kind: a content pack's own timeline or Gantt visualisation isn't offered.
 
 A chart is drawn from the table's top-level rows only, so the columns it draws must all be grouped at the same level.
 To put dates on a time axis, the column must be formatted as Date Time; dates held as text are drawn as categories.
 A chart draws at most its _Max Rows_ (5,000 by default) of the table's rows, and a network graph at most its _Max Nodes_ (300), the most connected first.
+A network graph gives at most its _Max Categories_ (12) groups or clusters their own colour and legend entry, and the rest are combined in grey as _Other groups_ or _Other clusters_.
+
+
+### Charts in the Chat
+
+The chat itself draws only one kind of chart: a timeline, in the agent's answer, e.g. of a user's [activity timeline]({{< relref "activity-timelines#drawing-the-timeline-in-the-chat" >}}) or of any table of start and end times in the chat's workspace.
+You can zoom it, show one lane, draw it at another level of detail or in other colours, and list and open a bar's events in Stroom (see [Drawing the Timeline in the Chat]({{< relref "activity-timelines#drawing-the-timeline-in-the-chat" >}})).
+Its times are in your Stroom time zone preference.
+Where you ask for a timeline without saying where, the agent asks whether you want it in the chat or on a dashboard.
+Any other kind of chart (bars, lines, a pie, a heatmap, a network, a map) is made on a dashboard, as above, never drawn in the chat as an approximation.
+An activity timeline goes on a dashboard through a button of its own, as a dashboard can't read the chat's workspace (see [Putting a Timeline on a Dashboard]({{< relref "activity-timelines#putting-a-timeline-on-a-dashboard" >}})).
 
 
 ## The Chart's Toolbar
@@ -101,6 +123,17 @@ It can't be finer than the table's own grouping, so group the table finely (e.g.
 Charts follow your theme and your date and time preferences.
 
 
+## The Legend
+
+A chart's _Legend Click_ setting says what clicking a legend item does:
+
+* **show only** (the default): In a fully shown legend, a click shows only that item, and each item clicked after it is added.
+  Hiding the last item shown shows them all again.
+* **hide**: A click hides the item clicked.
+
+Hovering over an item in a network graph's legend fades every node and link outside that group or cluster.
+
+
 ## Filtering by a Chart
 
 Clicking an item on a chart (a slice, bar, point, link or node) selects it; clicking it again, or empty space, clears the selection.
@@ -118,6 +151,11 @@ You can also ask for a filter on a chart already on the dashboard, or to remove 
 A selected time (a range dragged along a time axis, or a clicked point's day or hour) filters by time, not by an exact instant.
 With nothing selected, the filter shows everything.
 
+A chart's legend also drives its selection filters.
+While the legend shows only some items and nothing is clicked, the chart's selection is one for each item shown: a series, a pie's slice, a network's group, or a cluster by its nodes (up to 200).
+A combined _Other_ selects nothing.
+A narrowed legend stays narrowed when the chart refreshes, and _Show all series_ or a change to other settings widens it and clears the filter.
+
 
 ## Reading a Chart
 
@@ -129,7 +167,7 @@ See [Analysing tables and charts]({{< relref "analytics#analysing-a-chart" >}}).
 ## Changing a Chart
 
 Ask for a change to a chart's columns or style (e.g. _"make it horizontal"_, _"use a log scale"_), and the agent proposes it to apply to the dashboard, as any dashboard change (_Apply to dashboard_).
-Settings include units, a log scale, threshold and average lines, breaking the axis for outliers, a zoom slider, jitter, and, for a network graph, its node colours, node sizes, physics and an overview thumbnail.
+Settings include units, a log scale, threshold and average lines, breaking the axis for outliers, a zoom slider, jitter, and, for a network graph, its node colours, node sizes, how node sizes and link widths follow their values (_Node Size Scale_ and _Link Width Scale_: `sqrt`, the default, `log` or `linear`), physics and an overview thumbnail.
 
 A change the chart's settings can't make, such as another kind of chart, means replacing the chart or adding a new one beside it; the agent asks which.
 Replacing rewrites the chart's Visualisation for the new kind, saved at once (which needs Edit permission on it), and keeps its pane and place.

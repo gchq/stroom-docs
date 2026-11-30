@@ -97,6 +97,15 @@ Its settings (running when opened, refreshing) can be changed, and a chart is ad
 The agent names panes and columns as you see them on the dashboard, so you can refer to them that way, e.g. _"Sort the Failures column in the second table"_.
 
 
+## A Dashboard of a Timeline
+
+A dashboard's charts can include a timeline: bars from a start to an end time, in lanes, e.g. each host's sessions (see [Kinds of Chart]({{< relref "charts#kinds-of-chart" >}})).
+An [activity timeline]({{< relref "activity-timelines" >}}) the agent built in the chat is held in the chat's workspace, which a dashboard can't read, so it goes on a dashboard through a button of its own.
+The button writes the timeline's spans, or its themes and tasks down to the level of detail you choose, as a CSV Data Connection with a timeline chart of it and a second Data Connection of its events, in a folder you choose.
+It then opens Stroom's New Dashboard dialog for a dashboard of the chart and a table of the events, which a click on a bar narrows to that bar's events (see [Putting a Timeline on a Dashboard]({{< relref "activity-timelines#putting-a-timeline-on-a-dashboard" >}})).
+Each build of a timeline gets its own Data Connection and chart, so a dashboard built on an earlier one is left as it is.
+
+
 ## A Query Instead
 
 If you want to run a search yourself rather than have a dashboard, ask for a query, e.g. _"Create a query for DNS lookups of new domains"_.

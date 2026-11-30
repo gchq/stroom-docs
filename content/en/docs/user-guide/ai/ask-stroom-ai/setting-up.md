@@ -7,7 +7,7 @@ tags:
   - ai
   - configuration
 description: >
-  For administrators: setting up models, everyone's default chat settings, table analysis, charting libraries, MCP tool servers and Ask Stroom AI's configuration.
+  For administrators: setting up models, everyone's default chat settings, table analysis, charting libraries, MCP tool servers, the side-call model and Ask Stroom AI's configuration.
 ---
 
 Setting up Ask Stroom AI takes these steps, most of which need the _Manage Properties_ application permission:
@@ -31,7 +31,7 @@ You can have several models, e.g. a large one for the chat and a small, fast one
    -- | --
    _Base URL_ | The API's base URL, e.g. `https://model-server.example.com/v1`.
    _API Key_ | The credential holding the API key (see {{< stroom-menu "Security" "Credentials" >}}), if the server needs one.
-   _Model ID_ | The model's id on the server, e.g. `gpt-4.1` or `Qwen/Qwen3-32B`.
+   _Model ID_ | The model's id on the server, e.g. `gpt-4.1` or `Qwen/Qwen3-32B`. For a user who can edit the document, the field suggests the models the server lists (its `/models`), asked with the settings as they are in the form; any other id can still be typed.
    _Maximum context window tokens_ | The model's context window, in tokens. Stroom uses it to keep what it sends within the window, and to show the context meter. With `0`, chats are never compacted automatically.
    _Reasoning Effort_ | `low`, `medium` or `high`, for a model that supports it; blank otherwise.
    _Embedding model dimensions_ | Only for embedding models, not used by the chat.
@@ -202,6 +202,8 @@ Property | Default | Description
 `maxChatTitleWords` | `12` | The most words in a chat's title, which the model writes.
 `compaction.thresholdPercent` | `80` | How full the context window gets before a chat is compacted.
 `compaction.turnsKeptInFull` | `2` | The latest turns never compacted.
+`compaction.idleAfter` | `PT10M` | How long a chat must be left before it is compacted while idle (empty or zero never compacts while idle; see [Compacting an Idle Chat]({{< relref "../how-it-works/runs-and-context#compacting-an-idle-chat" >}})).
+`compaction.idleThresholdPercent` | `60` | How full the context window must be for a chat left idle to be compacted.
 `allowApproveEverything` | `false` | Lets users turn on _Auto-approve_ for a chat.
 `shareActiveTab` | `true` | Lets users attach a document tab to a chat.
 `maxTabSnapshotBytes` | `2097152` | The most bytes of an attached tab kept for one question.
@@ -210,14 +212,34 @@ Property | Default | Description
 `maxElicitationsPerNode` | `5` | Forms from MCP tool servers that may wait on a node at once.
 `toolGroupThreshold` | `24` | When a model is given more of Stroom's own tools, or more MCP tools, than this, those only some questions need are offered as groups (0 never groups).
 `suggestFollowUps` | `true` | Whether the model suggests follow-up questions after its answers.
+`sideCalls.modelRef` | None | The model tools' side calls go to (see [The Side-Call Model](#the-side-call-model)); none for the chat's own model.
+`sideCalls.reasoningEffort` | `low` | The reasoning effort tools' side calls ask for, where the model document has a _Reasoning Effort_; empty for the document's own.
 `builds.workspaceFolder` | `MCP Workspace` | The folder below System in which the build tools make each build's folder.
 `builds.maxProcessingTasks` | `4` | The most tasks that process a build's own sample or reprocessed streams at once, one per stream.
 `errorTriage.rules` | `[]` | Your own rules for triaging pipeline errors (blocking, review or benign), checked before Stroom's.
 `pipelineStages` | | What marks a pipeline as each stage (translation, indexing, reference and so on), and where each stage's templates are looked for. Set this if your templates aren't the standard ones in `System/Template Pipelines` (see [Where the Agent Looks for Templates]({{< relref "../pipeline-admin/configuration#where-the-agent-looks-for-templates" >}})).
 
 The workspace's limits are under `stroom.ai.workspace` (see [Workspaces]({{< relref "../how-it-works/workspaces#limits" >}})), and the MCP endpoint's under `stroom.ai.mcpEndpoint` and `stroom.ai.sampleUploads` (see [Deploying the MCP endpoint]({{< relref "../agent-tools/deployment" >}})).
+The limits of [activity timelines]({{< relref "activity-timelines" >}}) and [activity comparisons]({{< relref "compare-activity" >}}) are under `stroom.ai.workspace` too.
+Among them, `characteriseTopLinks` (20) is how many of its strongest links each session keeps when a timeline's sessions are grouped into themes by the terms they share: fewer is faster and uses less memory on long timelines, but may split themes whose sessions share only common words.
 
 The _AI Chat Retention_ job (hourly) removes old chats and workspace files, and the chats and memory of deleted users.
+The _AI Chat Idle Compaction_ job (every minute) compacts chats left idle.
+
+
+### The Side-Call Model
+
+Some tools ask a model questions of their own, outside the chat's conversation: an activity timeline's characterising, naming, themes and wording of its periods, an activity comparison's categories, the classification of event codes, and the judgement steps of a skill run for many people.
+These _side calls_ go to the model `stroom.ai.sideCalls.modelRef` names, e.g. a smaller, faster model than the chat's, or, where it is empty, to the chat's own model.
+
+* The chat's user needs _Use_ permission on the side-call model, as on a chat's model; where they can't use it, or it can't be read, the side calls go to the chat's own model.
+* Its tokens count towards the run's usage.
+* Each side call asks for the reasoning effort `stroom.ai.sideCalls.reasoningEffort` (`low`) where the model document has a _Reasoning Effort_, and otherwise for a temperature of 0, so that answers are steady.
+* Each also asks for its answer's JSON schema.
+  A model that refuses a schema is asked plainly instead, and from then on until the node restarts.
+  Every answer is checked by Stroom, however it was asked.
+* Chat titles, follow-up suggestions and compaction summaries always use the chat's own model, and the user's memory is never given to a side call.
+* Over MCP, side calls go to the client's own model (by MCP sampling), where the client offers it.
 
 
 ## Troubleshooting

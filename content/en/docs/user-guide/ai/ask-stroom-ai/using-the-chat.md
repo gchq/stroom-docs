@@ -6,7 +6,7 @@ date: 2026-10-22
 tags:
   - ai
 description: >
-  Approvals, questions and forms, steps for you, links, attaching tabs, documents and tables, commands, and memory.
+  Approvals, questions and forms, steps for you, links, attaching tabs, documents and tables, times and time zones, commands, and memory.
 ---
 ## Approvals
 
@@ -29,14 +29,20 @@ If no one is watching a chat (no browser has polled it for a while), only tools 
 
 When the agent can't carry on without a decision from you (which feed to use, whether to replace an existing pipeline), it asks you in a card, one question at a time, with suggested answers to click (the one it recommends first) and usually a box for your own answer.
 The work carries on with your answers.
+A box for your own answer, and a form's free-text fields, start at one line and grow to five as you add lines with {{< key-bind "shift+enter" >}}, then scroll; {{< key-bind "enter" >}} sends.
 
 Some tools ask you to confirm what they are about to do in a short form, e.g. a new feed's name, which you can correct before it is made.
 A form is for a short question: what you are to review at length (an index template, a promotion's layout, the records kept as Unknown events) is shown in the chat first, and the form then asks you to confirm it.
+Stroom's own tools build forms that fit: a long list in a form shows its first lines, with the rest in the chat, and too many values to edit in a form are shown in the chat and confirmed in one short form.
+A question whose form still can't be shown is put to you in the chat, and your answer there is taken.
+A confirmation is only ever given in a form, so the agent can't approve for you: one whose form can't be shown is refused, saying why.
+Some tables are shown by the chat itself rather than retyped by the model, such as the kinds of event to classify, a drafted index's fields, a context lookup's preview and an index template, so what you confirm is what the tool holds.
+A form from an MCP server whose every field suggests its answers is asked as questions.
 A form from another MCP server with a message over 2,000 characters, more than 20 fields, or a schema over 16,000 characters isn't shown: the chat says it is a problem with that server, for an administrator to report.
 
 An XSLT the agent writes may not reach outside Stroom.
 If it newly calls {{< xslt-func-link "host-name" >}} or {{< xslt-func-link "host-address" >}} (which look up names on the network), saving or stepping it asks you first in a form naming each call; your answer is remembered for that document for the rest of the chat.
-Other functions that reach outside Stroom ({{< xslt-func-link "http-call" >}}, {{< xslt-func-link "fetch-json" >}} and {{< xslt-func-link "ask-ai" >}}) are always refused.
+Other functions that reach outside Stroom ({{< xslt-func-link "http-call" >}}, {{< xslt-func-link "fetch-json" >}} and {{< xslt-func-link "ask-ai" >}}) are refused, unless the XSLT being replaced already calls them: code your site wrote by hand (e.g. the embeddings of a dense vector field) is kept, and a new version that would drop it isn't saved (see [Calls Outside Stroom]({{< relref "../pipeline-admin/hand-edits#calls-outside-stroom" >}})).
 
 
 ## Steps for You
@@ -74,6 +80,21 @@ For a feed or a folder, the first offered is to onboard a new data source into i
 After each answer, the chat offers follow-up questions; `stroom.ai.suggestFollowUps` turns the model's suggestions off.
 
 
+## Times and Time Zones
+
+The tools give times in the time zone of your Stroom preferences ({{< stroom-menu "User" "Preferences" >}}), unless you ask for another, e.g. _"in UTC"_ or _"in Europe/London time"_.
+What a day or a time without an offset means in a query is decided in the same zone, so _"yesterday"_ is your yesterday.
+
+* **A preference of _Local_**: The zone of your browser, which the chat sends with each question, including one you edit or retry.
+  It is saved with the chat, so a question carried on after Stroom restarts still knows it.
+  Where it isn't known (e.g. over MCP, whose clients send none), times are in UTC, and the result says so.
+* **Each result names its zone**, with the offsets of the times it shows, e.g. _Australia/Canberra (+10:00 to +11:00)_ for a period across a change of clocks.
+  A query's result also says what its relative times stood for, e.g. which midnight `day()` was.
+* **The chat's own times**: The details of the buttons in a _Steps for you_ card, and the times in a chat you download, are in your zone too.
+* **Tables and queries stay in UTC**: The tables the tools write to the workspace, and the queries they run or offer you, keep their times in UTC, as Stroom does.
+  When the agent reads a table, its UTC times are shown to it in your zone, with their offsets, while the file stays as written.
+
+
 ## Workspace Files
 
 Each chat has a workspace.
@@ -92,6 +113,8 @@ Command | Does
 `/plan <task>` | Switches to Plan mode and asks.
 `/compact [focus]` | Shortens the chat's earlier turns for the model, to make room.
 `/remember <fact>` | Adds a fact to your memory, which every chat loads.
+`/skills [words]` | Lists the [skills]({{< relref "skills" >}}) you can read, optionally those matching the words, with the command that runs each.
+`/skill:<name> [name=value ...]` | Runs a skill by name with its parameters; any required one left out is asked in a form.
 `/clear` | Clears the chat's messages, attachments, workspace files and the chat's own memory, after asking (it can't be undone). The chat, its mode and its tool approvals are kept, as is your own memory.
 
 {{< warning >}}
@@ -110,6 +133,8 @@ A long piece of work within one question (such as onboarding a source) can fill 
 Everything stays stored, and the agent can read an earlier step again.
 
 The agent has memory: your own, loaded into every chat, and the chat's own.
+What you write in your memory yourself (with `/remember`, or in **Memory**) is given to the model as your standing preferences, and what the agent wrote as its notes.
+In _Ask_ and _Plan_ modes, the agent can read memory but not change it.
 A change to your memory from a chat that has read data needs your approval.
 You can view, edit and undo changes in **Memory** (from the chat's {{< stroom-icon "ellipses-vertical.svg" "More" >}} _More_ menu).
 

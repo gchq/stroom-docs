@@ -114,25 +114,40 @@ Where each field is read from still comes from the mapping, and a field your edi
 A note under the section says the XSLT differs from what its mapping generates; if your edit uses what no mapping can hold, it says so, naming what.
 
 
+## Calls Outside Stroom
+
+The agent never writes a call to a Stroom function that reaches outside Stroom ({{< xslt-func-link "http-call" >}}, {{< xslt-func-link "fetch-json" >}} or {{< xslt-func-link "ask-ai" >}}), and refuses one in code it is given.
+Your site may have written one by hand, e.g. an indexing XSLT that calls an embeddings service for a dense vector field.
+Such code is the site's, and the agent keeps it:
+
+* **Checked as the site's code**: Checking new code against the XSLT it is to replace, a call that XSLT already makes is a warning, not an error, and the code is still compiled, as saving allows it.
+* **Never dropped by a save**: New code that no longer makes a call the XSLT being replaced makes is refused, whether or not the agent saved that XSLT before, as the agent could never put it back.
+  The agent then merges its change into your code, keeping the call, or drops the call only if you tell it to.
+* **Left alone by promotion's check**: Where an indexing XSLT edited by hand makes such a call and its index plan doesn't, the check before promotion says the hand-written code stays the site's, and asks for no change to the plan for it, as a plan can't hold it.
+  Only an edit outside that code is carried into the plan.
+
+
+## XSLTs Written Wholly by Hand
+
+An XSLT you wrote yourself has no plan kept with it.
+To change one, the agent [starts a build from it]({{< relref "existing-translations" >}}): a new version's XSLT is read back into a field mapping, and the kinds of event it translates into a catalogue that you confirm, before any change is made.
+From then on, the new version is generated from that mapping, and everything on this page applies to it.
+
+The shared common and helpers modules of an [aggregated feed]({{< relref "aggregated-feeds" >}}) are generated too.
+An edit to one is found in the same way, and the agent asks you whether to keep it before a build writes over it (see [Shared modules edited by hand]({{< relref "aggregated-feeds#shared-modules-edited-by-hand" >}})).
+
+
 ## Editing a Production XSLT
 
-Once promoted, a document is no longer the agent's to change in place.
-To change a production XSLT, the agent makes a _working copy_ of it in a build, changes and tests the copy, and promotion writes it back over the original, after a backup (see [Changing production pipelines]({{< relref "editing-pipelines#changing-production-pipelines" >}})).
+Once promoted, an XSLT is never changed in place, by the agent or by promotion.
+To change a production XSLT, the agent makes a _new version_ of its pipeline in a build, changes and tests the new version's XSLT, and promotion puts it beside the original, which runs on unchanged until you retire it (see [Changing production pipelines]({{< relref "editing-pipelines#changing-production-pipelines" >}})).
 
-Your edits to the production XSLT come with the working copy.
-Everything above applies to the copy: a change that would undo your edit is refused, and you choose what happens.
-So a working copy promoted back keeps your edit, together with the agent's change.
+Your edits to the production XSLT come with the new version, as it is copied from the XSLT as it is.
+Everything above applies to the new version: a change that would undo your edit is refused, and you choose what happens.
+So a new version keeps your edit, together with the agent's change.
 
-An edit made to the production XSLT after the working copy was made is not in the copy.
-Promotion notices it: before the layout is shown to you, you are asked about each such document, told who changed it in production and when, and shown what overwriting would lose from production and what the working copy brings.
-You then choose:
-
-* **Overwrite production with the working copy**: the copy is written back, and the production edit is then only in the backup.
-* **Keep production as it is**: production isn't touched, and the working copy (with its pipeline) stays in the build; the agent's change can be made again on a fresh working copy, which includes your edit.
-
-The layout you then review shows what you chose.
-You are asked once for each promotion: promoting the build again asks again.
-Promotion needs a client that can show forms; one that can't is refused.
+An edit made to the production XSLT after the new version was made is not in the new version, but nothing overwrites it: it stays in the original.
+If you want it in the new version too, make it there as well, or ask the agent to.
 
 
 ## Good Practice

@@ -8,7 +8,7 @@ tags:
   - pipeline
   - configuration
 description: >
-  Pointing the agent at your pipeline templates, and setting its build folder, error triage rules, field conventions and sample uploads.
+  Pointing the agent at your pipeline templates, setting its build folder, error triage rules, field conventions and sample uploads, and giving it standing instructions.
 ---
 
 The agent's onboarding and pipeline tools follow Stroom's own conventions by default.
@@ -226,9 +226,165 @@ Each is a heading followed by bullets of the form `- key: value, value`:
   - field mapping: compact
   ```
 
+* `## Fields`: the fields that hold a thing in the data sources where the document applies, e.g. which field holds the user in an index.
+  [Activity timelines]({{< relref "../ask-stroom-ai/activity-timelines" >}}), sequences of events and comparisons of a person's activity read them, so they don't have to ask or guess.
+
+  ```markdown
+  ## Fields
+  - user: Initiator.Id, user.name
+  - person: user.id
+  - host: host.name
+  - category: Category
+  ```
+
+  Each line names a thing, then one or more fields, the first that an index has being used.
+  The things are:
+
+  Key | The field that holds
+  -- | --
+  `user` | The account that acted.
+  `person` (or `person id`) | The person who acted, as one id across all their accounts.
+  `target user` | The account that was acted on.
+  `target person` (or `target person id`) | The person who was acted on.
+  `host` | The host.
+  `application` (or `process`) | The application or process.
+  `object` | What was acted on, e.g. a file or a destination.
+  `element` (or `event detail`) | The event's EventDetail element, e.g. `Authenticate`.
+  `action` | Its Action, e.g. `Logon`.
+  `event type` (or `event code`) | The source's own code for the kind of event.
+  `title` | A window's title.
+  `text` (or `message`) | The event's message.
+  `session` (or `session id`) | A session id.
+  `feed` | The feed.
+  `category` | A category, such as a web proxy's category of site, used as the default categories when comparing a person's activity.
+  `country` | A country, used for location when comparing a person's activity.
+  `domain` | An account's domain, where the account is written without one, used by the `## Accounts` naming rules.
+  `run as` | The account an elevation ran as (e.g. `sudo` or _Run as administrator_), used to find a person's other accounts.
+
+  A field given in the request itself comes first, then the most specific `AGENTS` document's, then the index's own plan and the field conventions.
+  Bullets in the section without a `key:` are left to the agent.
+
+* `## Event types`: an event type's role in an activity timeline, where the event-logging schema doesn't make it plain.
+  The type is its TypeId, or its element and Action, e.g. `Process/Execute`.
+  The role is one of `focus` (a window or application coming to the front), `active`, `idle`, `open`, `close`, `action` or `ignore`, or `period_start <kind>` and `period_end <kind>` (optionally `by <key>`) for a state the user was in, such as `remote_session` or `on_site`.
+
+  ```markdown
+  ## Event types
+  - Tun-Ascend: active
+  - Tun-Descend: idle
+  - Heartbeat: ignore
+  - Badge-In: period_start on_site by Site
+  ```
+
+  A timeline reads these after any given by the request, a skill or the translation's own catalogue of event types, and before the schema's.
+  It offers the lines to add for the types it had to classify itself.
+
+* `## Sources`: in an `AGENTS` document at the top of the tree, `- timeline: <index>, <index>` names the indexes an activity timeline reads when it isn't told which, and no form can ask (e.g. over MCP).
+
+  ```markdown
+  ## Sources
+  - timeline: Endpoint Events, VPN Sessions, Proxy Events
+  ```
+
+* `## Exclusions`: event types at an object to leave out of activity timelines of the indexes where the document applies, each an event type and an object, exact or a prefix ending in `*`.
+  They are left out with no form, and the timeline says which document left them out.
+  `check_instructions` points out a line naming no object: leave out a whole type with the `ignore` role in `## Event types` instead.
+
+  ```markdown
+  ## Exclusions
+  - web.get: https://telemetry.example.net/*
+  ```
+
+  [Comparisons of a person's activity]({{< relref "../ask-stroom-ai/compare-activity#checked-before-scoring" >}}) score each line's own days, so activity an exclusion hides from timelines can't grow unseen.
+
+* `## Fields to keep`: fields read with each event of an activity timeline and written as columns of its `events.csv`, at most 10 a source, e.g. to sum the bytes sent in each span.
+  Each line names an index, or `*` for every source; a field the index doesn't have is left out, and the timeline says so.
+
+  ```markdown
+  ## Fields to keep
+  - Proxy Events: bytes_out, destination.domain
+  ```
+
+* `## Characterise`: how the indexes' fields are used when an activity timeline works out what a person was working on: `use:` (the only fields the model is given), `ignore:` (fields never given), `transform <field>:` (operations on a field's value, which change the timeline's event and span labels too) and `by event type <type>:` (the fields read for a type's application, title, object, text or action).
+  It shapes only what the model is given, never the timeline's tables or evidence.
+  The most specific document's line of each kind is used, and a running skill's line of a kind overrides it, except that `ignore` lines are joined: a field any document ignores stays ignored.
+  The skills page has [every operation]({{< relref "../ask-stroom-ai/skills#characterise" >}}).
+
+  ```markdown
+  ## Characterise
+  - ignore: url.query
+  - transform url.original: query names only; mask tokens
+  - transform EventDetail/*/Action: replace /^ScreenLock$/ with Lock screen
+  ```
+
+* `## Accounts`: how to tell a person's other accounts, such as an admin account or an account in another domain, in indexes read by logon id, where those accounts don't carry the person id.
+  [Activity timelines]({{< relref "../ask-stroom-ai/activity-timelines" >}}) and [comparisons of a person's activity]({{< relref "../ask-stroom-ai/compare-activity#other-accounts" >}}) apply it.
+
+  ```markdown
+  ## Accounts
+  - domain CORP: admin {user}_a, admin adm-{user}
+  - any domain: {user}-test
+  - never: svc_*, scanner-*
+  - not linked: alex.chen_old
+  - linked: sam.patel to sp-admin
+  - identity: Elastic Index Identities {4a1f0c2e-6d3b-4e8f-9a51-2c7d8e0b3f19}, person Persona.Id, accounts Persona.Accounts.Name
+  ```
+
+  Line | What it says
+  -- | --
+  `domain <domain>: <shape>, ...` | Shapes of a person's own accounts in one domain, each an optional label (e.g. `admin`) and a pattern holding `{user}` once, `{user}` being the person's account without its domain. The domain is read from the account (`CORP\alex.chen` or `alex.chen@corp.example`), else from the `## Fields` `domain:` field.
+  `any domain: <shape>, ...` | The same, for an account in any domain.
+  `never: <glob>, ...` | Accounts that are never a person's own, such as service, shared, scanner or machine accounts. They are never linked, and the [population screen]({{< relref "../ask-stroom-ai/compare-activity#accounts-in-a-screen" >}}) leaves them out of the people it ranks.
+  `not linked: <account>, ...` | Accounts never linked to anyone, whatever the shapes say.
+  `linked: <account> to <account>, ...` | Accounts linked, whatever the shapes say.
+  `identity: <type> <name> {<uuid>}, person <field>, accounts <field>` | An _identity source_: an index tying each person id to the accounts they hold.
+
+  An account is decided by the first of these that decides it: your word in the chat, the exceptions (`not linked:` and `linked:`), an identity source, `never:`, a domain's shapes, then any domain's.
+  Only then is the evidence weighed: an elevation naming both accounts, or the two used on the same host within 15 minutes on two or more days.
+  A name match alone (`alex.chen` within `alex.chen_a`) never links two accounts: a timeline puts an account nothing decides to you in a form.
+  Each result names the line or evidence that linked or blocked an account, and a link a rule makes but that the two accounts never bear out together is said to be worth a look.
+  An account that a person elevated to and that others also ran as in the period is shared, never linked to one person.
+  A link you confirm or reject in the chat is kept for that chat only, never written as a line; the agent offers a `not linked:` line for a link you reject, and a domain's rule where several links you confirmed follow one shape.
+
+  The identity source's index is named by its type (`Elastic Index` or `Lucene Index`), then its name, its uuid in braces, or both; the fields are your site's.
+  Optional parts give a field marking privileged accounts (`privileged <field>` or `privileged <field> = <value>`), and for an index of periodic dumps, the array of people and the dump's time field (`people <array>`, `time <field>`).
+  An Elastic Index whose accounts are nested in each person's document, a flat Elastic Index of a document an account, and a Lucene index are each read as they are held.
+  Of periodic dumps, the latest at or before the end of the period is read, each person's accounts being those of the last dump they were in, and the result says which dumps a person was in; no one is taken to have left because they are missing from one.
+  The most specific document's `identity:` line is used by every tool unasked; a skill's line overrides it for the skill's runs, and one named in your request overrides both.
+  Where no line names one, the agent looks for an identity source only when you ask, and then only offers what it finds, written as a line, never using it unasked.
+
+  `## Accounts` lines are facts the tools act on, so they belong in an `AGENTS` document or a skill, not in your [memory]({{< relref "../how-it-works/memory" >}}), which the tools' own model calls never see.
+
 A section on XSLT style (e.g. how variables and templates are named, and when to use an `xsl:map`) is followed through the style of the plans the agent generates XSLTs from, so its generated XSLTs follow it without hand edits.
 
 The agent also follows how your environment's pipelines already write common elements: shared templates that two or more of your event (or indexing) pipelines call are used in its new XSLTs in the same way, and it warns when an XSLT doesn't call one.
+
+
+### What the Tools Read Exactly
+
+The tools apply these sections themselves: `## Fields`, `## Required imports`, `## Component templates`, `## Documentation`, `## Event types`, `## Sources`, `## Exclusions`, `## Fields to keep`, `## Accounts` and `## Characterise`, and `## Ignore` (the folders searches leave out).
+Each is read as a heading of its own (at any level) and its `- key: value` bullets, up to the next heading.
+Only the first section of each name is read.
+
+A bullet whose key the tools don't know, a field that no index there has, or a field line under another heading (e.g. `## Notes`) is left out without a word.
+Everything else in a document, including prose in those sections, guides the agent only, and can be written however you like.
+
+A `## Scoring` section belongs in a [skill]({{< relref "../ask-stroom-ai/skills#scoring" >}}), not an `AGENTS` document, and one in an `AGENTS` document isn't read.
+
+
+### Checking Standing Instructions
+
+As the tools leave out without a word what they can't apply, a slip in an `AGENTS` document can go unnoticed.
+Ask the agent to check the documents that apply in a folder, e.g. _"Check the standing instructions for /Feeds/Acme"_, or a draft you have written.
+It reports, each with its fix:
+
+* **Problems**: what the tools can't apply as written, such as an unknown key or stage, a misspelt field (fixed to the closest one an index there has), field lines under another heading, a heading such as `## Field names` that nearly names a section the tools read, a section given twice, or the same key given twice with different fields.
+  It also points out an `## Accounts` line that isn't one of its forms (the fix gives the forms), an `identity:` line whose index can't be found or is one of several of that name (the fix gives its uuid), a `## Characterise` line with an unknown operation or role or a field no index there has, a `## Fields to keep` line with more than 10 fields or fields the index doesn't have, and a `## Scoring` section, which belongs in a skill.
+  Where the fixes apply, it gives the corrected text.
+* **Suggestions**: what would work better, such as a line that a more general document gives already, a field that the index plan of a pipeline feeding the index maps differently, or an index whose user field only a field convention finds.
+  An `identity:` line that finds its index without its type or uuid, or by a name the index no longer has, is offered written in full.
+
+The checks work from facts (the documents in force and the indexes there), never from guesses.
 
 
 ### Suggesting Standing Instructions
@@ -258,7 +414,11 @@ What applying does depends on the folder:
 * **A folder without one**: applying creates the `AGENTS` document in the folder, with the parts you kept, and saves it, which needs Create permission in the folder.
   If someone has created one since the proposal was made, applying is refused, and you can ask for the change to be proposed to that document instead.
 
-A line in one of the sections the tools apply themselves that names nothing they know (e.g. a misspelt stage such as `indexng`) is pointed out with the proposal, so it can be corrected before you apply it.
+Every proposal is checked as [Checking Standing Instructions](#checking-standing-instructions) describes, and what the tools couldn't apply (e.g. a misspelt stage such as `indexng`) is pointed out with it, so it can be corrected before you apply it.
+
+The agent can also draft a `## Fields` section for you, e.g. _"Write the Fields lines for /Feeds/Endpoint: the user is in user.name"_.
+It works from what you said, the indexes in the folder and the plans of the pipelines feeding them, the documents already in force and the field conventions, and asks you only where those differ or where it finds nothing for a key you asked for.
+The lines are merged into the folder's `AGENTS` document and proposed in the same way.
 Creating or changing an `AGENTS` document is recorded in the audit log, as any other document change is.
 
 Two settings, under `stroom.ai.instructionSuggestions`, control what counts as a repeated choice:

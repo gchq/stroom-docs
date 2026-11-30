@@ -10,7 +10,7 @@ description: >
 ---
 
 _Ask Stroom AI_ is a chat panel in the Stroom UI.
-You ask a question, and a model answers it using Stroom's own tools: it can find and read documents, run StroomQL queries, read streams, step pipelines, look into processing, build feeds, translations, pipelines and indexes with you, and chart and extend your dashboards.
+You ask a question, and a model answers it using Stroom's own tools: it can find and read documents, run StroomQL queries, read streams, step pipelines, look into processing, build feeds, translations, pipelines and indexes with you, chart and extend your dashboards, and build a user's [activity timeline]({{< relref "activity-timelines" >}}) or [compare their activity]({{< relref "compare-activity" >}}) with what they usually do, and add what it found to an [annotation]({{< relref "annotations" >}}).
 Every tool runs as you, with your permissions, so the model can only see and change what you can.
 
 An administrator has to set up a model before the chat can be used: see [Setting up Ask Stroom AI]({{< relref "setting-up" >}}).

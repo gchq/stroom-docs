@@ -29,15 +29,22 @@ Folder | Holds | Agent can write
 Some of the files tools write by default:
 
 * `run_stroomql`: `/outputs/queries/query-<time>.md`
-* `fetch_events`: `/outputs/events.xml`
+* `esql_query`: `/outputs/esql/esql-<time>.md`
+* `sequence_query`: `/outputs/eql/eql-<time>.md` when Elasticsearch runs it with EQL, `/outputs/sequences/join-<time>.md` for a streaming join
+* `activity_timeline`: tables under `/outputs/timelines/<entity>/` (e.g. `spans.csv`)
+* `compare_activity`: `/outputs/compare/<person>/`
+* `propose_skill`: a trial of a draft skill at `/outputs/skills/<name>.md`
+* `fetch_events`: `/outputs/events.xml`, an XML 1.1 file as Stroom writes its Events streams, so an event holding a control character is kept as XML
 * `search_events`: `/outputs/search_events.csv`
 * `stream_meta`: `/outputs/stream_meta.csv`
 * `processor_tasks` and `server_tasks`: a CSV file under `/outputs/` (e.g. `/outputs/processor_tasks.csv`) when asked to write all the matching tasks
 * `summarise_column`: `/outputs/summaries/`
 * `preview_extraction`: `/outputs/extraction.xsl`
 
+`grep` can search one file, or every file in a directory (at most 100).
 The workspace tools (`ls`, `read_file`, `grep`, `wc`, `jq`, `xpath`, `table`, `write_file`, `str_replace`, `delete_file` and others) work on these files.
 Only files in `/outputs/` can be written or deleted.
+When the agent reads the same thing a third time within five minutes (with `read_file`, `jq`, `grep`, `ls`, `wc`, `xpath` or `describe_data_source`), with nothing written since, it is told the result is the same as before.
 Paths are ASCII, up to 512 characters and 8 levels below the top folder.
 
 The agent can also pass a workspace file (or part of one, picked with jq) as an argument of any tool, Stroom's own or another MCP server's, up to `stroom.ai.workspace.maxToolArgumentBytes` (1 MiB).
@@ -46,7 +53,10 @@ The agent can also pass a workspace file (or part of one, picked with jq) as an 
 ## Large Results
 
 A tool result of more than 4,000 characters isn't given to the model whole.
-It is saved as `/outputs/turn-<turn>/call-<call>.txt` (JSON pretty-printed first), and the model is given its size and path, a preview of up to 30 lines, its JSON top-level fields, and any next step or hint it gives.
+It is saved as `/outputs/turn-<turn>/call-<call>.txt` (JSON pretty-printed first), and the model is given its size and path, and its JSON top-level fields.
+Before anything else, the model is given any next step or hint the result gives, and the parts that say what to act on, in full up to a limit: errors, refusals, notes, your choices, problems, unplaced fields, warnings and actions waiting for you.
+A list among them is given an entry a line, with how many more there are and the jq query that reads the rest.
+Where the tool outlines its own large results (e.g. a draft translation), the model is given that outline in place of a preview of the result's first 30 lines.
 The agent then reads the parts it needs.
 
 Results that ask the model to show the user something for review (e.g. an index template) are given in full, up to 64,000 characters.
@@ -72,13 +82,14 @@ Property | Default | Description
 `maxLinesPerRead` | `500` | The most lines a tool gives the model from a file in one call.
 `maxCharsPerRead` | `20000` | The most characters a tool gives the model from a file in one call.
 `toolTimeLimit` | `PT30S` | The longest a workspace tool call may take.
-`queryTimeLimit` | `PT2M` | The longest a `run_stroomql` query may take, writing its results included.
+`queryTimeLimit` | `PT2M` | The longest a `run_stroomql` query may take, writing its results included, and the longest an `esql_query` query may take (with `stroom.elastic.search.esqlTimeout`).
 `maxQueryLength` | `10000` | The longest StroomQL query `run_stroomql` may run, in characters.
 `maxQueryRows` | `10000` | The most rows a query may give; a query with no limit, or a larger one, is capped.
-`maxEventsPerFetch` | `500` | The most events `fetch_events` fetches in one call.
+`maxEventsPerFetch` | `500` | The most events `fetch_events` fetches in one call. Reading a stream's records into a file instead, it reads up to 1,000 a call, and says where to read on from.
 `maxEventBytes` | 1 MiB | The largest event `fetch_events` fetches; larger ones are left out.
 `maxStreamStoreReads` | `500` | The most streams `stream_meta` may read from the stream store in one call.
 `maxToolArgumentBytes` | 1 MiB | The largest arguments of a tool call, once workspace files are put into them.
+`eqlDefaultMaxspan` | `PT5M` | The time window first offered for a [sequence of events]({{< relref "../ask-stroom-ai/analytics#sequences-of-events" >}}) when the user doesn't give one.
 
 An attached tab's snapshot is limited by `stroom.ai.maxTabSnapshotBytes` (2 MiB), and an attached table by `stroom.askStroomAi.tableAnalysis.maxTotalRows` (50,000 rows).
 

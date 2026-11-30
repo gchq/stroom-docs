@@ -23,7 +23,8 @@ It works in [Ask Stroom AI]({{< relref "../ask-stroom-ai" >}}), or in an MCP cli
 * **Everything is tried before it is used.**
   XSLT is compiled and checked before it is saved, every record of the samples is stepped through the pipeline, the Events are validated against the event-logging schema, and a fix is proved by stepping the streams it is for.
 * **New work goes in a build.**
-  New documents, and working copies of production ones, are made in a folder of their own, and only promotion, which you approve, moves them into place.
+  New documents, and new versions of production pipelines, are made in a folder of their own, and only promotion, which you approve, moves them into place.
+  A promoted pipeline is never changed in place.
 * **Templates are inherited, never copied.**
   A new pipeline is a child of one of your pipeline templates, setting only what the child supplies (e.g. its XSLT), so it follows later changes to the template.
   The agent only finds templates where it is [configured to look]({{< relref "configuration#where-the-agent-looks-for-templates" >}}), which by default is Stroom's standard templates in `System/Template Pipelines`.

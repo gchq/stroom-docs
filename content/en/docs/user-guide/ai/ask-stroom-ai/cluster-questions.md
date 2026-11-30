@@ -13,6 +13,7 @@ description: >
 
 The agent can answer an administrator's questions about how the cluster is running, from the same state Stroom's own screens show.
 Each of these tools only reads: none of them changes anything, and each needs the permission of the screen it reads.
+The times they give (a task's last update, a stream's creation, a property's change) are in your time zone, while the tables they write keep UTC (see [Times and Time Zones]({{< relref "using-the-chat#times-and-time-zones" >}})).
 For why a pipeline, feed or stream isn't processing, see [Finding why processing fails or stalls]({{< relref "../pipeline-admin/editing-pipelines#finding-why-processing-fails-or-stalls" >}}).
 
 

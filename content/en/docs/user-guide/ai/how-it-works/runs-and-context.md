@@ -27,10 +27,14 @@ Each run is recorded in the database with its status, its node, the tokens it us
   Heavy calls from MCP clients (e.g. a StroomQL query) take a slot too, counted on their own node.
 * **Time.**
   A run is stopped once it has taken `stroom.ai.maxRunDuration` (2 hours), when its user is disabled or deleted, or when the user's session signs out or expires.
+* **Stopping.**
+  The chat's _Stop_ and an MCP client's cancel are one stop signal, which every tool sees: a long-running tool (a timeline, a comparison, a join, a table query) and the workers it hands its work to stop at their next check, rather than when they finish.
+  A stopped tool says how far it got (e.g. a population screen stopped after 40 of 300 people ranks no one), and writes no result it hadn't finished, so a partial answer is never taken as complete.
 * **Nodes stopping.**
   A working run renews a heartbeat every 10 seconds.
   One whose heartbeat is over a minute old is marked as interrupted, as its node has stopped.
   An interrupted, stopped or failed run can be resumed with _Resume_, which carries on from the last question, on any node.
+  A run that fails part way through a question (the model timing out, or an error while answering) is marked failed with its reason, and _Continue_ resumes it with the question's tool steps kept.
 * **Unattended runs.**
   When no browser has polled any of the user's chats for `stroom.ai.unattendedAfter` (10 minutes), their runs are unattended: only tools that cannot change anything run, and anything else waits for the user.
 
@@ -50,6 +54,7 @@ Each call to the model is built afresh, from what the chat has stored, in this o
 1. **The current run's steps so far**: The model's tool calls and their results.
 
 A large tool result isn't sent whole: it is saved to the [workspace]({{< relref "workspaces#large-results" >}}), and the model is sent a preview and where to find it.
+For Stroom's own tools, what the model is sent starts with what it has to act on (the next step, errors, refusals, problems found, notes on decisions to take, and your choices in forms), in full up to a limit, so it doesn't have to read them back from the saved file.
 
 
 ## Fitting a Long Chat: Compaction
@@ -64,6 +69,20 @@ When a chat reaches `stroom.ai.compaction.thresholdPercent` (80%) of its budget 
 `/compact [focus]` compacts the chat at once, the model writing a summary with the focus you give.
 The latest compaction can be undone while no run is working.
 
+
+### Compacting an Idle Chat
+
+A chat you have left can be compacted before you come back, so that your next question doesn't wait for a summary to be written.
+The _AI Chat Idle Compaction_ job, every minute, compacts a chat whose last message is older than `stroom.ai.compaction.idleAfter` (10 minutes) and that uses more than `compaction.idleThresholdPercent` (60%) of its budget.
+It runs as the chat's owner, with the model the chat last used, and only when the chat isn't working and a run is free.
+The compaction is shown in the chat as _Compacted while the chat was idle_, and can be undone like any other.
+
+While it works, the chat list shows the chat as compacting.
+A question you send meanwhile waits for it to finish, then is asked as usual.
+_Stop_ pressed while your question waits stops the compaction too, and gives your question back in the input box, unsent.
+
+Set `compaction.idleAfter` to empty or zero to turn idle compaction off.
+
 Compaction never deletes anything: every turn stays stored, and the agent can read or search it with its `read_turn` and `search_history` tools.
 A model with no context window size set is never compacted automatically.
 
@@ -77,6 +96,7 @@ Before each call to the model, if the run is too large:
    Once the run has a summary, another waits for twelve more steps.
 1. Then the run is shortened a step at a time, least lossy first: earlier tool results (keeping the latest two, and never short ones), then the arguments of earlier calls (e.g. whole code proposed), then all results but the latest, and finally earlier steps put as a line each.
    Results the model read to work from (e.g. a schema's elements or a guide) are kept longer than other results.
+   Your answers to the agent's own questions are never shortened, and are kept whole in the run's summaries, so the agent doesn't have to look back for what you chose.
 If the model still says a request is too large, the run is made smaller and the call tried again, up to five times, before the chat is compacted as far as it will go and the run started again.
 A reply cut off as the window filled is continued, up to twice.
 

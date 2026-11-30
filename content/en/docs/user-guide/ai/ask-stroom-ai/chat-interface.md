@@ -45,7 +45,7 @@ Signing out of Stroom, or your session expiring, stops your chats' work.
   Icon | Meaning
   -- | --
   {{< stroom-icon "alert.svg" "Needs you" >}} | Needs you: waiting for your answer or approval.
-  Spinner | Working on your question, or queued behind other questions.
+  Spinner | Working on your question, or queued behind other questions; or, shown as compacting, [compacting the chat while it was idle]({{< relref "../how-it-works/runs-and-context#compacting-an-idle-chat" >}}).
   {{< stroom-icon "error.svg" "Failed" >}} | Failed: the last question ended with an error.
   {{< stroom-icon "pause.svg" "Stopped" >}} | Stopped or interrupted: _Resume_ carries on from the last question.
   {{< stroom-icon "dot.svg" "Unread" >}} | Has an answer you haven't read.
@@ -97,16 +97,26 @@ To allow one tool rather than all of them, choose to allow it for the rest of th
 
 * **Asking**: Type in the box and press {{< key-bind "enter" >}} ({{< key-bind "shift+enter" >}} for a new line), or click {{< stroom-icon "play.svg" "Send message" >}} _Run_.
   Type `/` to list the [commands]({{< relref "using-the-chat#commands" >}}).
+* **Running a skill**: `/skills [words]` lists the [skills]({{< relref "skills" >}}) you can read, and each is a command of its own, `/skill:<name>`, listed when you type `/skill:`.
+  Give its parameters as `name=value` pairs, e.g. `/skill:user-activity-timeline user=jsmith days=1`; any required one you leave out is asked in a form.
 * **Following the work**: Everything the agent does is shown as it happens: its reasoning, what it writes along the way, each tool call (click one to see its arguments and result), and its answer.
-  A _Working…_ line at the bottom says what it is doing now.
+  A _Working…_ line at the bottom says what it is doing now, and, while one of Stroom's own tools works through something long, how far it has got (e.g. how many streams it has read).
   If you scroll up, the chat stops following; _Scroll to the latest message_ follows it again.
-* **Stopping**: {{< stroom-icon "stop.svg" "Stop" >}} _Stop_ stops everything the chat is doing, including tool calls and downloads, and any form or question waiting for you.
+* **Stopping**: {{< stroom-icon "stop.svg" "Stop" >}} _Stop_ stops everything the chat is doing, including tool calls (and the workers a long-running tool hands its work to) and downloads, and any form or question waiting for you.
   A stopped question can be resumed with _Resume_.
   If the agent stops short (at its step limit, or having only said what it would do next), say _"carry on"_: it picks up from the steps it took, rather than starting again.
+* **Failures**: A question that fails part way (e.g. the model taking too long to respond) shows the error, and the chat is marked failed, with two buttons:
+  _Continue_ carries on answering, keeping the tool steps the question has taken; _Retry from scratch_ asks the question again, discarding those steps, after asking you first if there are any.
+  Neither undoes changes the agent has already made with tools.
 * **Steering**: Send a message while the agent works, e.g. _"Only look at the last day"_.
   It is shown queued (_Waiting for the current step to finish_), and the agent reads it before its next step.
   {{< stroom-icon "fast-forward.svg" "Send now" >}} _Send now_ on the queued message has the agent stop waiting for another server's tool and read it at once.
-* **Answering instead**: A message sent while the chat waits for you to fill in a form, or to approve a tool call, answers it: the form is put aside, or the calls are refused with your message as the reason, and the agent carries on.
+* **Forms and approvals**: When the agent stops to ask you something, the form or approval card is shown last in the conversation, below any steps it took while working, so it keeps your attention.
+  In a form's text, each label is shown in bold, e.g. **Build:** azure-audit-v1.0.
+* **Answering instead**: A message sent while the chat waits for you to fill in a form, or to approve a tool call, answers it.
+  A form is put aside: the tool call that asked it ends, and the agent is told what you sent, so it works from your message rather than asking again.
+  Calls waiting for approval are refused, with your message as the reason.
+  Either way, the agent carries on.
 
 Each message has buttons:
 
@@ -114,7 +124,7 @@ Each message has buttons:
 * Answers: {{< stroom-icon "copy.svg" "Copy as Markdown" >}} _Copy as Markdown_ and _Copy as text_
 * {{< stroom-icon "delete.svg" "Delete message" >}} _Delete message_
 
-Code blocks in answers have a copy button, inline code copies when clicked, and each heading in an answer can be collapsed.
+Code blocks in answers have _Copy_ and _Wrap_ buttons, inline code copies when clicked, and each heading in an answer can be collapsed.
 
 
 ## Attaching Tabs, Documents and Tables
@@ -129,6 +139,7 @@ Attachments are shown as chips above the input box.
 * **Tables and charts**: Click {{< stroom-icon "ai.svg" "Ask Stroom AI" >}} _Ask Stroom AI_ on a dashboard table, a query's results or a chart, which attaches its rows.
 
 Documents and tables go with your next question; the tab stays for every question.
+If you attach something while the agent is working, a document reaches it at its next step, and anything else is named then and given in full with your next question.
 Remove an attachment with {{< stroom-icon "close.svg" "Remove" >}} on its chip.
 See [Attaching a Tab]({{< relref "using-the-chat#attaching-a-tab" >}}) for what the agent is given.
 

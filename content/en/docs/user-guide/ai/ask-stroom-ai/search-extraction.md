@@ -44,6 +44,7 @@ The agent includes them, and a proposal that leaves one out is refused.
 For a table that doesn't use search extraction yet, the agent offers _Create extraction pipeline…_.
 Clicking it opens Stroom's New dialog, in which you name the pipeline and choose its folder.
 Stroom then writes an XSLT and a pipeline using it (a child of the Search Extraction template, or a pipeline of its own made as the template is), and sets the table to use it, with a column for each new field, unsaved, for you to check and save.
+The pipeline is tagged `extraction`, so the pipeline pickers of dashboards, views and indexes list it.
 
 For a table that already uses an extraction pipeline, the agent offers two buttons:
 
