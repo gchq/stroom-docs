@@ -150,7 +150,7 @@ This document will …">
     aria-label="Search this site…"
     autocomplete="off"
     
-    data-offline-search-index-json-src="../../../../offline-search-index.8f1920e4078567e8ac7b6b04b111c246.json"
+    data-offline-search-index-json-src="../../../../offline-search-index.09615b4d8e56f91156c56faa0f59ac91.json"
     data-offline-search-base-href="../../../../"
     data-offline-search-max-results="50"
   >
@@ -3248,6 +3248,22 @@ It is likely that you will not need to change the log settings unless specifical
     # Logs summary information about FlyWay database migrations
     org.flywaydb: INFO
 </code></pre>
+
+
+
+<div class="alert alert-primary" role="alert">
+  <h4 class="alert-heading">Note</h4>
+  <div class="alert-content">
+
+
+
+
+If you make a change the logger configuration in the config file you will have to reboot the node that you changed the file on.
+
+
+  </div>
+</div>
+
 <h3 id="log-appenders">Log Appenders</h3>
 <p>An appender defines an output for all messages that match the criteria for that logger.
 Typically an appender will be either the console appender that logs to (<code>STDOUT</code>) or a file appender that logs to one or more file(s).
@@ -3704,6 +3720,105 @@ For details of the pattern variables used in <code>logFormat</code> value, see <
 </code></pre>
 <p><code>eventType</code> can be <code>SEND</code> or <code>ERROR</code>.</p>
 <p><code>meta.</code> prefixed keys contain the meta data for the keys defined in the property <code>proxyConfig.logStream.metaKeys</code>.</p>
+<h2 id="dynamically-setting-log-levels">Dynamically Setting Log Levels</h2>
+<p>Sometimes it is useful to be able to set a log level on a running system.
+This is often the case on production Stroom/Stroom-Proxy deployments where you cannot justify a graceful reboot.</p>
+<p>The Stroom and Stroom-Proxy <em>ZIP</em> distributions come with the shell scrip <code>set_log_levels.sh</code> which can be used to set log levels on the running system.
+This script will only set the log level on the node that is is run on and it requires access to the admin port (see <a href="../../../../docs/install-guide/configuration/stroom-and-proxy/common-configuration/#server-configuration">Server Configuration</a>.</p>
+<p>The script can be run in a number of ways:</p>
+<ul>
+<li>
+<p>Fully qualified class and level.</p>
+
+  
+
+
+
+
+
+
+<div class="code-toolbar">
+  <pre 
+    class="command-line language-bash" 
+    data-user="stroomuser" 
+    data-host="localhost" 
+    data-continuation-str="\"
+    data-filter-output="(out)"><code class="language-bash">./set_log_levels.sh stroom.security.impl.SecurityFilter DEBUG</code></pre>
+</div>
+
+</li>
+<li>
+<p>Class name and level.</p>
+
+  
+
+
+
+
+
+
+<div class="code-toolbar">
+  <pre 
+    class="command-line language-bash" 
+    data-user="stroomuser" 
+    data-host="localhost" 
+    data-continuation-str="\"
+    data-filter-output="(out)"><code class="language-bash">./set_log_levels.sh SecurityFilter TRACE</code></pre>
+</div>
+
+</li>
+<li>
+<p>Package name and level.</p>
+
+  
+
+
+
+
+
+
+<div class="code-toolbar">
+  <pre 
+    class="command-line language-bash" 
+    data-user="stroomuser" 
+    data-host="localhost" 
+    data-continuation-str="\"
+    data-filter-output="(out)"><code class="language-bash">./set_log_levels.sh stroom.security DEBUG</code></pre>
+</div>
+
+</li>
+<li>
+<p>Multiple classes/packages and their levels.</p>
+
+  
+
+
+
+
+
+
+<div class="code-toolbar">
+  <pre 
+    class="command-line language-bash" 
+    data-user="stroomuser" 
+    data-host="localhost" 
+    data-continuation-str="\"
+    data-filter-output="(out)"><code class="language-bash">./set_log_levels.sh stroom.security.impl.SecurityFilter DEBUG CertificateAuthenticator DEBUG</code></pre>
+</div>
+
+</li>
+</ul>
+<p>When an unqualified class name is specified, the script will look for the class name in the JAR file.
+If multiple classes exist with that name, the user will be prompted to select the correct one.</p>
+<p>It is not possible to un-set a log level, you can only change it to something higher to stop the output, i.e. <code>DEBUG</code> -&gt; <code>INFO</code>.
+It is also not possible to see what log levels have been set, so this method can lead to some confusion.</p>
+<h3 id="customisation">Customisation</h3>
+<p>The script (and <code>scripts.env</code> that it relies on) assume that Stroom is running on <code>localhost</code> and the admin port is <code>8081</code> (or <code>8091</code> for Stroom-Proxy).
+It calls a HTTP endpoint on the server using the following URL</p>
+<pre><code class="language-sh">${ADMIN_SCHEME:-http}://${ADMIN_HOST:-127.0.0.1}:${ADMIN_PORT:-8081}/${ADMIN_PATH:-stroomAdmin}/tasks/log-level
+</code></pre>
+<p>By default, <code>ADMIN_PORT</code> and <code>ADMIN_PATH</code> are set in the <code>scripts.env</code> file to be correct for Stroom and Stroom-Proxy.
+If you have some other non-standard configuration then you can set any of these environment variables in <code>scripts.env</code>.</p>
 
 </div>
 
