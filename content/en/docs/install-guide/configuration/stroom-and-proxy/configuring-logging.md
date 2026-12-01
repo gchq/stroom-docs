@@ -130,6 +130,10 @@ logging:
     org.flywaydb: INFO
 ```
 
+{{< note >}}
+If you make a change the logger configuration in the config file you will have to reboot the node that you changed the file on.
+{{< /note >}}
+
 
 ### Log Appenders
 
@@ -601,4 +605,58 @@ This produces logs like (shown indented and multi-line for clarity):
 `eventType` can be `SEND` or `ERROR`.
 
 `meta.` prefixed keys contain the meta data for the keys defined in the property `proxyConfig.logStream.metaKeys`.
+
+
+## Dynamically Setting Log Levels
+
+Sometimes it is useful to be able to set a log level on a running system.
+This is often the case on production Stroom/Stroom-Proxy deployments where you cannot justify a graceful reboot.
+
+The Stroom and Stroom-Proxy _ZIP_ distributions come with the shell scrip `set_log_levels.sh` which can be used to set log levels on the running system.
+This script will only set the log level on the node that is is run on and it requires access to the admin port (see [Server Configuration]({{< relref "./common-configuration#server-configuration" >}}).
+
+The script can be run in a number of ways:
+
+* Fully qualified class and level.
+
+    {{< command-line "stroomuser" "localhost" >}}
+    ./set_log_levels.sh stroom.security.impl.SecurityFilter DEBUG
+    {{</ command-line >}}
+
+* Class name and level.
+
+    {{< command-line "stroomuser" "localhost" >}}
+    ./set_log_levels.sh SecurityFilter TRACE
+    {{</ command-line >}}
+
+* Package name and level.
+
+    {{< command-line "stroomuser" "localhost" >}}
+    ./set_log_levels.sh stroom.security DEBUG
+    {{</ command-line >}}
+
+* Multiple classes/packages and their levels.
+
+    {{< command-line "stroomuser" "localhost" >}}
+    ./set_log_levels.sh stroom.security.impl.SecurityFilter DEBUG CertificateAuthenticator DEBUG
+    {{</ command-line >}}
+
+When an unqualified class name is specified, the script will look for the class name in the JAR file.
+If multiple classes exist with that name, the user will be prompted to select the correct one.
+
+It is not possible to un-set a log level, you can only change it to something higher to stop the output, i.e. `DEBUG` -> `INFO`.
+It is also not possible to see what log levels have been set, so this method can lead to some confusion.
+
+
+### Customisation
+
+The script (and `scripts.env` that it relies on) assume that Stroom is running on `localhost` and the admin port is `8081` (or `8091` for Stroom-Proxy).
+It calls a HTTP endpoint on the server using the following URL
+
+```sh
+${ADMIN_SCHEME:-http}://${ADMIN_HOST:-127.0.0.1}:${ADMIN_PORT:-8081}/${ADMIN_PATH:-stroomAdmin}/tasks/log-level
+```
+
+By default, `ADMIN_PORT` and `ADMIN_PATH` are set in the `scripts.env` file to be correct for Stroom and Stroom-Proxy.
+If you have some other non-standard configuration then you can set any of these environment variables in `scripts.env`.
 
