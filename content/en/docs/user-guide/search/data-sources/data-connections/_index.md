@@ -11,7 +11,7 @@ description: >
   Querying data held outside Stroom's own stores: a JDBC database, Amazon Athena or an LDAP directory, or CSV and Excel data held in the document itself.
 ---
 
-A {{< stroom-doc "DataConnection" >}} is one more kind of {{< glossary "Data Source" "data source" >}}.
+A {{< doc-link "DataConnection" >}} is one more kind of {{< glossary "Data Source" "data source" >}}.
 It lets {{< glossary "StroomQL" >}} queries, {{< glossary "Dashboard" "Dashboards" >}} and scheduled analytic rules query data that Stroom does not hold in its own indexes or stores, such as a reporting database or a staff directory.
 Once its rows reach Stroom, every part of StroomQL works on them as it does on any other data source, e.g. `where`, `eval`, `group by`, `sort by` and `select`.
 
@@ -205,7 +205,7 @@ A Data Connection can be the data source of a dashboard's _Query_ panel.
 CSV and Excel need nothing more.
 
 For JDBC, Amazon Athena and LDAP the query needs its `sql` clause, which the _Query_ panel's expression editor has no place for.
-Write the query in a {{< stroom-doc "Query" >}} document instead, and show it on the dashboard with an _Embedded Query_ panel.
+Write the query in a {{< doc-link "Query" >}} document instead, and show it on the dashboard with an _Embedded Query_ panel.
 
 A dashboard that refreshes automatically reruns the query each time, against the external system.
 The _Minimum Refresh (minutes)_ setting of JDBC, Amazon Athena and LDAP Data Connections sets the shortest interval at which a dashboard may do so, to protect the system and, for Athena, the cost.
@@ -214,10 +214,10 @@ A dashboard set to refresh more often is held to the minimum.
 
 ## Analytics
 
-[Scheduled Query]({{< relref "docs/user-guide/search/analytics/query" >}}) rules and {{< stroom-doc "Report" >}} documents can query a Data Connection.
+[Scheduled Query]({{< relref "docs/user-guide/search/analytics/query" >}}) rules and {{< doc-link "Report" >}} documents can query a Data Connection.
 Each run applies the rule's time range to the time it runs for, using `:from` and `:to` or the _Time Column_ as above.
 
-[Streaming]({{< relref "docs/user-guide/search/analytics/streaming" >}}) and table builder rules run over events as Stroom processes them, through a {{< stroom-doc "View" >}}.
+[Streaming]({{< relref "docs/user-guide/search/analytics/streaming" >}}) and table builder rules run over events as Stroom processes them, through a {{< doc-link "View" >}}.
 A View cannot use a Data Connection, so these rules cannot either.
 
 

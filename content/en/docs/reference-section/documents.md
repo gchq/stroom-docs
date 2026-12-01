@@ -40,6 +40,7 @@ stroom.app.docs.GenerateDocumentReferenceDoc will check that all shortcodes are 
 generate all the json files used by the shortcodes.
 -->
 
+
 ## Configuration
 
 Documents that are used as configuration for other documents.
@@ -88,6 +89,10 @@ Documents that are used as configuration for other documents.
 
 {{< doc-detail "Script" >}}
 
+{{< see-also >}}
+* {{< doc-link "Visualisation" >}}
+{{< /see-also >}}
+
 
 ### Visualisation
 
@@ -118,7 +123,6 @@ Documents relating to the processing of data.
 {{< /see-also >}}
 
 
-
 ## Indexing
 
 Documents relating to the process of adding data into an index, such as Lucene or Elasticsearch.
@@ -126,15 +130,32 @@ Documents relating to the process of adding data into an index, such as Lucene o
 
 ### Data Connection
 
-* Icon: {{< stroom-icon "document/DataConnection.svg" >}}
-* Type: `DataConnection`
+{{< doc-detail "DataConnection" >}}
 
-Defines data from outside Stroom that queries can use: a JDBC database or Amazon Athena, queried with SQL given in each query, an LDAP directory, searched with a filter given in each query, or CSV or an Excel workbook held in this document.
+{{< see-also >}}
+[Data Connections]({{< relref "data-connections" >}})
+
+{{< glossary "CSV" >}}
+
+{{< glossary "LDAP" >}}
+
+{{< glossary "SQL" >}}
+{{< /see-also >}}
+
 
 
 ### Elastic Index
 
 {{< doc-detail "ElasticIndex" >}}
+
+{{< see-also >}}
+
+[Elasticsearch]({{< relref "docs/user-guide/indexing/elasticsearch" >}})
+
+{{< doc-link "ElasticCluster" >}}
+
+{{< pipe-elm "ElasticIndexingFilter" >}}
+{{< /see-also >}}
 
 
 ### FloorMap Event Store
@@ -152,7 +173,9 @@ Defines data from outside Stroom that queries can use: a JDBC database or Amazon
 
 {{< see-also >}}
 {{< pipe-elm "IndexingFilter" >}}
+
 {{< pipe-elm "DynamicIndexingFilter" >}}
+
 [Lucene Indexes]({{< relref "docs/user-guide/indexing/lucene" >}})
 {{< /see-also >}}
 
@@ -238,6 +261,7 @@ Documents relating to searching for data in Stroom.
 * {{< doc-link "View" >}} 
 * {{< doc-link "Index" >}} 
 * {{< glossary "searchable" "Searchables" >}}
+* {{< glossary "StroomQL" >}}
 {{< /see-also >}}
 
 
