@@ -100,6 +100,33 @@ appConfig:
 ```
 
 
+#### New `aws` Properties
+
+Amazon Athena Data Connections, S3 Config documents and S3 volumes now choose the AWS identity they call AWS with: a stored credential, an AWS profile, Stroom's default AWS identity or (for S3) no credentials, optionally assuming an IAM role.
+These properties control which profiles and roles may be used, and whether Stroom's default identity may be used.
+Everything is off by default.
+See [AWS Identities]({{< relref "docs/user-guide/security/aws-identities#administration" >}}).
+
+```yaml
+appConfig:
+  aws:
+    allowDefaultCredentials: false
+    allowedProfiles: []
+    allowedRoleArns: []
+```
+
+{{< warning >}}
+S3 volumes and S3 Config documents whose S3 client settings hold no credentials use Stroom's default AWS identity, e.g. a node's instance role.
+They stop working after the upgrade unless `allowDefaultCredentials` is `true`, and a stopped S3 volume halts processing.
+If you rely on Stroom's default AWS identity, set it before upgrading.
+Likewise, add any role their S3 client settings assume to `allowedRoleArns`, and any profile they name to `allowedProfiles`.
+Stroom logs an `ERROR` at startup for each S3 volume and S3 Config document it now refuses, saying why.
+{{< /warning >}}
+
+The S3 client settings of S3 volumes and S3 Config documents may also no longer name a file on the Stroom server (`profileFilePath` or `webIdentityTokenFile`), or set `endpointOverride` or `httpConfiguration.trustAllCertificatesEnabled` while signing with Stroom's own identity or a profile.
+See [Older S3 Settings]({{< relref "docs/user-guide/security/aws-identities#older-s3-settings" >}}).
+
+
 #### New `data.s3VolumeCache` Property
 
 The data store now caches S3 volume details.
@@ -215,7 +242,6 @@ See [Administration]({{< relref "docs/user-guide/search/data-sources/data-connec
 ```yaml
 appConfig:
   dataConnection:
-    allowDefaultAwsCredentials: false
     allowPlainLdap: false
     allowedAthenaOutputLocations: []
     allowedAthenaWorkGroups: []
