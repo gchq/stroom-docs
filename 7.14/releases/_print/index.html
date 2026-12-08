@@ -153,7 +153,7 @@
     aria-label="Search this site…"
     autocomplete="off"
     
-    data-offline-search-index-json-src="../../offline-search-index.09615b4d8e56f91156c56faa0f59ac91.json"
+    data-offline-search-index-json-src="../../offline-search-index.f08e95390dae308f3e27b0d3c36ba4d0.json"
     data-offline-search-base-href="../../"
     data-offline-search-max-results="50"
   >
@@ -1132,6 +1132,7 @@ select name, joined
 </code></pre>
 <p>Named placeholders such as <code>:team</code> take query parameters, and <code>:from</code> and <code>:to</code> take the query&rsquo;s time range, without ever changing the SQL or filter itself.</p>
 <p>Data Connections connect with credentials held in the Credentials store, which gains an <em>AWS Access Key</em> type for Amazon Athena.
+Athena Data Connections, like S3 Config documents and S3 volumes, choose their AWS identity: a stored credential, an AWS profile or Stroom&rsquo;s default AWS identity, optionally assuming an IAM role, see <a href="../../docs/user-guide/security/aws-identities/">AWS Identities</a>.
 A user needs <em>Use</em> permission on both the Data Connection and its credential to query it.
 No JDBC, Athena or LDAP connection is allowed until an administrator allows it with the new <code>dataConnection</code> properties, see <a href="../../releases/v07.14/upgrade-notes/#new-dataconnection-properties">Upgrade Notes</a>.</p>
 <p>An example import pack, <code>stroom-data-connection/DataConnection-Examples.zip</code> in the Stroom repository, has JDBC, LDAP, CSV and Excel Data Connections with example queries.</p>
@@ -1648,6 +1649,41 @@ Set <code>maximumSize</code> to <code>0</code> to disable the cache.</p>
       refreshAfterWrite: null
       statisticsMode: &quot;INTERNAL&quot;
 </code></pre>
+<h4 id="new-aws-properties">New <code>aws</code> Properties</h4>
+<p>Amazon Athena Data Connections, S3 Config documents and S3 volumes now choose the AWS identity they call AWS with: a stored credential, an AWS profile, Stroom&rsquo;s default AWS identity or (for S3) no credentials, optionally assuming an IAM role.
+These properties control which profiles and roles Athena Data Connections and S3 Config documents may use, and whether they may use Stroom&rsquo;s default identity.
+Everything is off by default.
+S3 volumes are not limited by them, as only a user who may manage volumes can change one.
+See <a href="../../docs/user-guide/security/aws-identities/#administration">AWS Identities</a>.</p>
+<pre><code class="language-yaml">appConfig:
+  aws:
+    allowDefaultCredentials: false
+    allowedProfiles: []
+    allowedRoleArns: []
+</code></pre>
+
+
+
+<div class="alert alert-warning" role="alert">
+  <h4 class="alert-heading">Warning</h4>
+  <div class="alert-content">
+
+
+
+
+S3 Config documents whose S3 client settings hold no credentials use Stroom's default AWS identity, e.g. a node's instance role.
+They stop working after the upgrade unless <code>allowDefaultCredentials</code> is <code>true</code>.
+If you rely on Stroom's default AWS identity, set it before upgrading.
+Likewise, add any role their S3 client settings assume to <code>allowedRoleArns</code>, and any profile they name to <code>allowedProfiles</code>.
+Stroom logs an <code>ERROR</code> at startup for each S3 volume and S3 Config document it now refuses, saying why.
+
+
+  </div>
+</div>
+
+<p>The S3 client settings of S3 volumes and S3 Config documents may also no longer name a file on the Stroom server (<code>profileFilePath</code> or <code>webIdentityTokenFile</code>), or set <code>endpointOverride</code> or <code>httpConfiguration.trustAllCertificatesEnabled</code> while signing with Stroom&rsquo;s own identity or a profile.
+A refused S3 volume halts processing, so check these before upgrading.
+See <a href="../../docs/user-guide/security/aws-identities/#older-s3-settings">Older S3 Settings</a>.</p>
 <h4 id="new-datas3volumecache-property">New <code>data.s3VolumeCache</code> Property</h4>
 <p>The data store now caches S3 volume details.
 Cache entries expire 10 minutes after they are written and the cache holds up to 1,000 entries.</p>
@@ -1743,7 +1779,6 @@ CSV and Excel Data Connections need no setting.
 See <a href="../../docs/user-guide/search/data-sources/data-connections/#administration">Administration</a> for what each property does.</p>
 <pre><code class="language-yaml">appConfig:
   dataConnection:
-    allowDefaultAwsCredentials: false
     allowPlainLdap: false
     allowedAthenaOutputLocations: []
     allowedAthenaWorkGroups: []

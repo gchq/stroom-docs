@@ -45,13 +45,13 @@
 <meta property="og:type" content="article" />
 <meta property="og:url" content="/docs/user-guide/volumes/" /><meta property="article:section" content="docs" />
 <meta property="article:published_time" content="2021-07-27T00:00:00+00:00" />
-<meta property="article:modified_time" content="2026-12-01T10:45:20+00:00" /><meta property="og:site_name" content="Stroom" />
+<meta property="article:modified_time" content="2026-12-08T17:18:22+00:00" /><meta property="og:site_name" content="Stroom" />
 
 <meta itemprop="name" content="Volumes">
 <meta itemprop="description" content="Stroom&#39;s logical storage volumes for storing event and index data.
 "><meta itemprop="datePublished" content="2021-07-27T00:00:00+00:00" />
-<meta itemprop="dateModified" content="2026-12-01T10:45:20+00:00" />
-<meta itemprop="wordCount" content="144">
+<meta itemprop="dateModified" content="2026-12-08T17:18:22+00:00" />
+<meta itemprop="wordCount" content="308">
 <meta itemprop="keywords" content="volume," /><meta name="twitter:card" content="summary"/>
 <meta name="twitter:title" content="Volumes"/>
 <meta name="twitter:description" content="Stroom&#39;s logical storage volumes for storing event and index data.
@@ -157,7 +157,7 @@
     aria-label="Search this site…"
     autocomplete="off"
     
-    data-offline-search-index-json-src="../../../offline-search-index.09615b4d8e56f91156c56faa0f59ac91.json"
+    data-offline-search-index-json-src="../../../offline-search-index.f08e95390dae308f3e27b0d3c36ba4d0.json"
     data-offline-search-base-href="../../../"
     data-offline-search-max-results="50"
   >
@@ -182,7 +182,7 @@
     aria-label="Search this site…"
     autocomplete="off"
     
-    data-offline-search-index-json-src="../../../offline-search-index.09615b4d8e56f91156c56faa0f59ac91.json"
+    data-offline-search-index-json-src="../../../offline-search-index.f08e95390dae308f3e27b0d3c36ba4d0.json"
     data-offline-search-base-href="../../../"
     data-offline-search-max-results="50"
   >
@@ -696,6 +696,8 @@
   <a href="../../../docs/user-guide/security/deployment/" class="align-left pl-0 td-sidebar-link td-sidebar-link__page" id="m-docsuser-guidesecuritydeployment"><span class="">Deployment</span></a>
 </li><li class="td-sidebar-nav__section-title td-sidebar-nav__section without-child collapse" id="m-docsuser-guidesecuritycredentials-li">
   <a href="../../../docs/user-guide/security/credentials/" class="align-left pl-0 td-sidebar-link td-sidebar-link__page" id="m-docsuser-guidesecuritycredentials"><span class="">Credentials</span></a>
+</li><li class="td-sidebar-nav__section-title td-sidebar-nav__section without-child collapse" id="m-docsuser-guidesecurityaws-identities-li">
+  <a href="../../../docs/user-guide/security/aws-identities/" class="align-left pl-0 td-sidebar-link td-sidebar-link__page" id="m-docsuser-guidesecurityaws-identities"><span class="">AWS Identities</span></a>
 </li><li class="td-sidebar-nav__section-title td-sidebar-nav__section without-child collapse" id="m-docsuser-guidesecurityuser-accounts-li">
   <a href="../../../docs/user-guide/security/user-accounts/" class="align-left pl-0 td-sidebar-link td-sidebar-link__page" id="m-docsuser-guidesecurityuser-accounts"><span class="">User Accounts</span></a>
 </li><li class="td-sidebar-nav__section-title td-sidebar-nav__section without-child collapse" id="m-docsuser-guidesecuritysigning-in-li">
@@ -1201,6 +1203,11 @@
             <div class="td-toc">
         <nav id="TableOfContents">
   <ul>
+    <li><a href="#data-volumes">Data Volumes</a>
+      <ul>
+        <li><a href="#s3-volumes">S3 Volumes</a></li>
+      </ul>
+    </li>
     <li><a href="#index-volumes">Index Volumes</a></li>
   </ul>
 </nav>
@@ -1241,7 +1248,7 @@
         
           <li><a class="taxonomy-term" href="../../../tags/authorisation/" data-taxonomy-term="authorisation"><span class="taxonomy-label">authorisation</span><span class="taxonomy-count">3</span></a></li>
         
-          <li><a class="taxonomy-term" href="../../../tags/aws/" data-taxonomy-term="aws"><span class="taxonomy-label">aws</span><span class="taxonomy-count">1</span></a></li>
+          <li><a class="taxonomy-term" href="../../../tags/aws/" data-taxonomy-term="aws"><span class="taxonomy-label">aws</span><span class="taxonomy-count">2</span></a></li>
         
           <li><a class="taxonomy-term" href="../../../tags/certificate/" data-taxonomy-term="certificate"><span class="taxonomy-label">certificate</span><span class="taxonomy-count">1</span></a></li>
         
@@ -1351,9 +1358,11 @@
         
           <li><a class="taxonomy-term" href="../../../tags/retention/" data-taxonomy-term="retention"><span class="taxonomy-label">retention</span><span class="taxonomy-count">1</span></a></li>
         
+          <li><a class="taxonomy-term" href="../../../tags/s3/" data-taxonomy-term="s3"><span class="taxonomy-label">s3</span><span class="taxonomy-count">1</span></a></li>
+        
           <li><a class="taxonomy-term" href="../../../tags/search/" data-taxonomy-term="search"><span class="taxonomy-label">search</span><span class="taxonomy-count">20</span></a></li>
         
-          <li><a class="taxonomy-term" href="../../../tags/security/" data-taxonomy-term="security"><span class="taxonomy-label">security</span><span class="taxonomy-count">1</span></a></li>
+          <li><a class="taxonomy-term" href="../../../tags/security/" data-taxonomy-term="security"><span class="taxonomy-label">security</span><span class="taxonomy-count">2</span></a></li>
         
           <li><a class="taxonomy-term" href="../../../tags/session/" data-taxonomy-term="session"><span class="taxonomy-label">session</span><span class="taxonomy-count">1</span></a></li>
         
@@ -1459,6 +1468,83 @@ Describe volumes
   </div>
 </div>
 
+<h2 id="data-volumes">Data Volumes</h2>
+<p>A data volume is where stream data is stored.
+Data volumes are managed from the main menu:</p>
+
+
+
+
+
+
+  <div class="stroom-theme-dark stroom-menu">
+    
+    
+
+      
+
+      
+      
+
+
+      
+
+  
+  
+  <div class="stroom-menu-item-background" style="margin-top: 0px;">
+    
+    <div class="stroom-menu-item " >
+
+      <div class="stroom-menu-item-text">Administration
+      </div>
+        <div class="stroom-menu-item-arrow">
+          <span class="stroom-icon inline-svg-button icon-button  " >
+    <span class="face" title="Arrow right"><svg xmlns="http://www.w3.org/2000/svg" width="1427.7665" height="1427.7665" viewBox="0 0 1427.7665 1427.7665"><g style="stroke:currentColor;stroke-width:167.567"><path d="m 415.05387,83.70929 c -39.92654,0.4303 -75.41463,48.3887 -40.0468,81.9121 C 567.552,348.69899 760.75555,531.15431 953.73208,713.82391 760.75555,896.49341 567.552,1078.9486 375.00707,1262.0262 c -46.19471,43.7855 28.48812,112.1966 76.0571,67.1681 195.93558,-185.823 392.95261,-370.82479 587.98693,-557.52749 5.6117,-4.8034 10.4633,-10.2473 14.4855,-16.1231 9.643,-12.4844 13.9638,-27.0796 13.6909,-41.7198 0.2729,-14.6402 -4.0479,-29.2354 -13.6909,-41.7198 -4.0222,-5.8758 -8.8738,-11.3198 -14.4855,-16.1231 C 844.01678,469.27821 646.99975,284.27629 451.06417,98.45319 439.91519,87.89979 427.27628,83.57749 415.05387,83.70929 Z"/></g></svg> </span>
+  </span>
+        </div>
+    </div>
+  </div>
+
+      
+
+      
+      
+        
+      
+
+
+      
+
+  
+  
+  <div class="stroom-menu-item-background" style="margin-top: 7px;">
+    
+    <div class="stroom-menu-item stroom-menu-item-leaf" >
+        <div class="stroom-menu-item-icon">
+          <span class="stroom-icon inline-svg-button icon-button  " >
+    <span class="face" title="Volumes"><svg xmlns="http://www.w3.org/2000/svg" width="1792" height="1792" viewBox="0 0 1792 1792"><path style="fill:currentColor" d="M1168 1216q0 33-23.5 56.5t-56.5 23.5-56.5-23.5-23.5-56.5 23.5-56.5 56.5-23.5 56.5 23.5 23.5 56.5zm256 0q0 33-23.5 56.5t-56.5 23.5-56.5-23.5-23.5-56.5 23.5-56.5 56.5-23.5 56.5 23.5 23.5 56.5zm112 160v-320q0-13-9.5-22.5t-22.5-9.5h-1216q-13 0-22.5 9.5t-9.5 22.5v320q0 13 9.5 22.5t22.5 9.5h1216q13 0 22.5-9.5t9.5-22.5zm-1230-480h1180l-157-482q-4-13-16-21.5t-26-8.5h-782q-14 0-26 8.5t-16 21.5zm1358 160v320q0 66-47 113t-113 47h-1216q-66 0-113-47t-47-113v-320q0-25 16-75l197-606q17-53 63-86t101-33h782q55 0 101 33t63 86l197 606q16 50 16 75z"/></svg></span>
+  </span>
+        </div>
+
+      <div class="stroom-menu-item-text">Data Volumes
+      </div>
+    </div>
+  </div>
+  </div>
+
+
+
+<p>A data volume&rsquo;s <em>Volume Type</em> is either <em>Standard</em>, a directory on a file system, or one of the S3 types, which store the data in an S3-compatible object store.</p>
+<h3 id="s3-volumes">S3 Volumes</h3>
+<p>An S3 volume has:</p>
+<ul>
+<li><em>AWS Identity</em> - The AWS identity the volume calls S3 with: a stored <em>AWS Access Key</em> credential, an AWS profile, Stroom&rsquo;s default AWS identity or no credentials, optionally assuming an IAM role.
+Only shown for S3 volumes.
+See <a href="../../../docs/user-guide/security/aws-identities/">AWS Identities</a>.</li>
+<li><em>S3 Configuration</em> - The S3 client settings as JSON: the region, bucket name and key patterns, endpoint and so on.</li>
+</ul>
+<p>The volume is used by Stroom itself, not by a user, so whoever saves it needs <em>Use</em> permission on its credential.</p>
+<p>An S3 volume whose AWS identity the <code>stroom.aws</code> properties do not allow cannot be read or written, and Stroom logs an <code>ERROR</code> for it at startup.</p>
 <h2 id="index-volumes">Index Volumes</h2>
 <p>An index volume is where the shards of Lucene indexes are written.
 Every index volume belongs to a <span class="glossary-link link-with-hover-tooltip">
@@ -1544,7 +1630,7 @@ The volume has no node, and any node can search or write to its shards.</li>
 	
 	
 	<div class="text-muted mt-5 pt-3 border-top">
-  Last modified December 1, 2026: <a href="https://github.com/gchq/stroom-docs/commit/ac1acab879c861afe5bbce3d181940434228c4ca">Add section on set_log_levels.sh (ac1acab)</a>
+  Last modified December 8, 2026: <a href="https://github.com/gchq/stroom-docs/commit/daefaa246cec80ef04ab209581a33b4837a44111">Merge pull request #166 from gchq/gh-6178 (daefaa2)</a>
 </div>
 
 </div>

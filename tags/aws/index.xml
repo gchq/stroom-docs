@@ -4,7 +4,7 @@
     <link>/tags/aws/</link>
     <description>Recent content in aws on Stroom</description>
     <generator>Hugo -- gohugo.io</generator>
-    <lastBuildDate>Thu, 12 Nov 2026 00:00:00 +0000</lastBuildDate>
+    <lastBuildDate>Mon, 07 Dec 2026 00:00:00 +0000</lastBuildDate>
     
 	  <atom:link href="/tags/aws/index.xml" rel="self" type="application/rss+xml" />
     
@@ -66,10 +66,11 @@ Default: &lt;code&gt;default&lt;/code&gt;.&lt;/dd&gt;
 &lt;dd&gt;The S3 URI query results are written to, e.g. &lt;code&gt;s3://my-bucket/athena/&lt;/code&gt;.
 Leave it empty to use the workgroup&amp;rsquo;s.
 It must match one of the patterns an administrator has allowed in the &lt;code&gt;stroom.dataConnection.allowedAthenaOutputLocations&lt;/code&gt; property; with none, it must be left empty.&lt;/dd&gt;
-&lt;dt&gt;&lt;em&gt;Credential&lt;/em&gt;&lt;/dt&gt;
-&lt;dd&gt;The &lt;em&gt;AWS Access Key&lt;/em&gt; &lt;a href=&#34;../../docs/user-guide/security/credentials/&#34;&gt;credential&lt;/a&gt; to query with.
-You need &lt;em&gt;Use&lt;/em&gt; permission on it, as does anyone who queries this Data Connection.
-With none, Stroom&amp;rsquo;s own AWS identity is used, but only if an administrator has turned on the &lt;code&gt;stroom.dataConnection.allowDefaultAwsCredentials&lt;/code&gt; property.&lt;/dd&gt;
+&lt;dt&gt;&lt;em&gt;AWS Identity&lt;/em&gt;&lt;/dt&gt;
+&lt;dd&gt;The AWS identity to query with: a stored &lt;em&gt;AWS Access Key&lt;/em&gt; credential, an AWS profile or Stroom&amp;rsquo;s default AWS identity, optionally assuming an IAM role.
+See &lt;a href=&#34;../../docs/user-guide/security/aws-identities/&#34;&gt;AWS Identities&lt;/a&gt;.
+With a stored credential, you need &lt;em&gt;Use&lt;/em&gt; permission on it, as does anyone who queries this Data Connection.
+Profiles, roles and Stroom&amp;rsquo;s default identity can only be used if an administrator has allowed them in the &lt;code&gt;stroom.aws&lt;/code&gt; properties.&lt;/dd&gt;
 &lt;dt&gt;&lt;em&gt;Result Reuse (minutes)&lt;/em&gt;&lt;/dt&gt;
 &lt;dd&gt;How old a result of the same query may be and still be reused instead of running the query again.
 Athena bills every run, so this saves cost when the same query is run again.
@@ -104,7 +105,7 @@ Athena takes the time range in its SQL, so it has no time column.&lt;/p&gt;
   &lt;span class=&#34;stroom-button-text&#34;&gt;Test Connection&lt;/span&gt;
 &lt;/span&gt;
  runs no query, as every query is billed.
-It looks up the workgroup and the database, which checks the credential, region, workgroup and database.
+It looks up the workgroup and the database, which checks the AWS identity, region, workgroup and database.
 It reports the workgroup&amp;rsquo;s data scan limit and result location, or that none is set, and whether the workgroup enforces its own settings.&lt;/p&gt;
 &lt;h2 id=&#34;writing-the-sql&#34;&gt;Writing the SQL&lt;/h2&gt;
 &lt;p&gt;The SQL is a single statement that returns rows, given in a triple-quoted &lt;code&gt;sql&lt;/code&gt; clause, e.g.&lt;/p&gt;
@@ -159,11 +160,312 @@ It is the only limit Athena enforces exactly, whatever a Data Connection&amp;rsq
 &lt;li&gt;The region and workgroup must match one of the &lt;code&gt;stroom.dataConnection.allowedAthenaWorkGroups&lt;/code&gt; patterns.&lt;/li&gt;
 &lt;li&gt;An output location must match one of the &lt;code&gt;stroom.dataConnection.allowedAthenaOutputLocations&lt;/code&gt; patterns.
 Every query writes its full result there, with the AWS identity of the user running it.&lt;/li&gt;
-&lt;li&gt;A Data Connection must name an AWS access key credential, unless &lt;code&gt;stroom.dataConnection.allowDefaultAwsCredentials&lt;/code&gt; is on.
+&lt;li&gt;A Data Connection may only use a profile, role or Stroom&amp;rsquo;s default AWS identity that an administrator has allowed in the &lt;code&gt;stroom.aws&lt;/code&gt; properties, see &lt;a href=&#34;../../docs/user-guide/security/aws-identities/#administration&#34;&gt;AWS Identities&lt;/a&gt;.
 Otherwise any user who can create a document could query whatever Stroom&amp;rsquo;s own AWS identity can read.&lt;/li&gt;
 &lt;li&gt;Use AWS identities that can only read the tables Stroom should query.
 Federated queries pass SQL to connectors that Stroom cannot see into, so their accounts should only be able to read too.&lt;/li&gt;
 &lt;/ul&gt;
+
+      </description>
+    </item>
+    
+    <item>
+      <title>Docs: AWS Identities</title>
+      <link>/docs/user-guide/security/aws-identities/</link>
+      <pubDate>Mon, 07 Dec 2026 00:00:00 +0000</pubDate>
+      
+      <guid>/docs/user-guide/security/aws-identities/</guid>
+      <description>
+        
+        
+        &lt;p&gt;Three parts of Stroom call AWS:&lt;/p&gt;
+&lt;ul&gt;
+&lt;li&gt;&lt;a href=&#34;../../docs/user-guide/search/data-sources/data-connections/athena/&#34;&gt;Amazon Athena Data Connections&lt;/a&gt;, to run queries.&lt;/li&gt;
+&lt;li&gt;S3 Config documents, which the 
+
+
+
+
+
+
+
+  
+  
+
+  
+  
+
+  
+  
+  
+
+  
+  
+
+  
+  
+
+  
+
+    
+    
+
+    
+      
+      
+      
+
+      
+      &lt;a href=&#34;../../docs/reference-section/pipeline-elements#s3appender&#34; class=&#34;&#34; style=&#34;&#34; title=&#34;&#34;&gt;
+        &lt;span class=&#34;stroom-theme-dark pipeline-element&#34; title=&#34;S3Appender &amp;#34;S3Appender&amp;#34;&#34; &gt;
+          &lt;span class=&#34;pipeline-element-content&#34; &gt;
+            &lt;span class=&#34;pipeline-element-icon&#34;&gt;
+              &lt;span class=&#34;stroom-icon inline-svg-button icon-button  &#34; &gt;
+    &lt;span class=&#34;face&#34; title=&#34;S3&#34;&gt;&lt;svg viewBox=&#34;0 0 70 70&#34; xml:space=&#34;preserve&#34; xmlns=&#34;http://www.w3.org/2000/svg&#34;&gt;&lt;path d=&#34;m63.95 15.786c0 4.006-12.963 7.238-28.949 7.238-15.988 0-28.951-3.232-28.951-7.238l9.65 43.839c0 2.672 8.637 4.826 19.301 4.826 10.662 0 19.299-2.154 19.299-4.826l9.65-43.839z&#34; clip-rule=&#34;evenodd&#34; fill=&#34;var(--icon-colour__green)&#34; fill-rule=&#34;evenodd&#34;/&gt;&lt;path d=&#34;m63.95 12.786c0-4.004-12.963-7.237-28.949-7.237-15.988 0-28.951 3.233-28.951 7.237 0 4.006 12.963 7.238 28.951 7.238 15.986 0 28.949-3.232 28.949-7.238z&#34; clip-rule=&#34;evenodd&#34; fill=&#34;var(--icon-colour__green)&#34; fill-rule=&#34;evenodd&#34;/&gt;&lt;/svg&gt; &lt;/span&gt;
+  &lt;/span&gt;
+            &lt;/span&gt;
+            &lt;span class=&#34;pipeline-element-text&#34;&gt;S3Appender&lt;/span&gt;
+          &lt;/span&gt;
+        &lt;/span&gt;
+      &lt;/a&gt;
+
+      
+      &lt;span style=&#34;display:none;&#34; class=&#34;USED FOR SPLITTING&#34; &gt;&lt;/span&gt;
+
+    
+  
+
+
+
+
+
+
+ pipeline element writes to S3 with.&lt;/li&gt;
+&lt;li&gt;S3 volumes, which store stream data in S3.&lt;/li&gt;
+&lt;/ul&gt;
+&lt;p&gt;Each chooses the AWS identity it calls AWS with in the same way, using the &lt;em&gt;AWS Identity&lt;/em&gt; settings described here.&lt;/p&gt;
+&lt;h2 id=&#34;choosing-an-identity&#34;&gt;Choosing an Identity&lt;/h2&gt;
+&lt;dl&gt;
+&lt;dt&gt;&lt;em&gt;AWS Identity&lt;/em&gt;&lt;/dt&gt;
+&lt;dd&gt;Where the identity comes from:
+&lt;ul&gt;
+&lt;li&gt;&lt;strong&gt;Stored credential&lt;/strong&gt; - An &lt;em&gt;AWS Access Key&lt;/em&gt; &lt;a href=&#34;../../docs/user-guide/security/credentials/&#34;&gt;credential&lt;/a&gt; from the Credentials store.
+This is the usual choice, as the key is held encrypted and only users with &lt;em&gt;Use&lt;/em&gt; permission on the credential can use it.&lt;/li&gt;
+&lt;li&gt;&lt;strong&gt;AWS profile&lt;/strong&gt; - A named profile from the AWS config and credentials files of the Stroom nodes, e.g. &lt;code&gt;~/.aws/config&lt;/code&gt;.
+Only profiles an administrator has allowed may be used.&lt;/li&gt;
+&lt;li&gt;&lt;strong&gt;Stroom&amp;rsquo;s default AWS identity&lt;/strong&gt; - Whatever the AWS SDK&amp;rsquo;s default credentials chain finds on the node: environment variables, system properties, web identity, the default profile, or the container or instance role.
+It can only be used if an administrator has allowed it.&lt;/li&gt;
+&lt;li&gt;&lt;strong&gt;No credentials (public bucket)&lt;/strong&gt; - Unsigned requests, for reading a public S3 bucket.
+Not offered for Athena.&lt;/li&gt;
+&lt;li&gt;&lt;strong&gt;Credentials in the S3 client settings below&lt;/strong&gt; - S3 Config documents and S3 volumes only.
+The older &lt;code&gt;credentials&lt;/code&gt; and &lt;code&gt;assumeRole&lt;/code&gt; in the document&amp;rsquo;s S3 client settings JSON are used, see &lt;a href=&#34;#older-s3-settings&#34;&gt;Older S3 Settings&lt;/a&gt;.&lt;/li&gt;
+&lt;/ul&gt;
+&lt;/dd&gt;
+&lt;dt&gt;&lt;em&gt;Credential&lt;/em&gt;&lt;/dt&gt;
+&lt;dd&gt;For a stored credential, the &lt;em&gt;AWS Access Key&lt;/em&gt; credential to use.&lt;/dd&gt;
+&lt;dt&gt;&lt;em&gt;AWS Profile&lt;/em&gt;&lt;/dt&gt;
+&lt;dd&gt;For a profile, its name.&lt;/dd&gt;
+&lt;dt&gt;&lt;em&gt;Role ARN (optional)&lt;/em&gt;&lt;/dt&gt;
+&lt;dd&gt;An IAM role to assume with the identity, e.g. &lt;code&gt;arn:aws:iam::123456789012:role/StroomAthenaReadOnly&lt;/code&gt;.
+Leave it empty to use the identity itself.
+Only roles matching a pattern an administrator has allowed may be assumed.&lt;/dd&gt;
+&lt;dt&gt;&lt;em&gt;External ID (optional)&lt;/em&gt;&lt;/dt&gt;
+&lt;dd&gt;The external ID the role&amp;rsquo;s trust policy requires, if any.
+Usually only needed for a role in another AWS account.&lt;/dd&gt;
+&lt;/dl&gt;
+&lt;p&gt;The screen checks the identity as you change it and shows a warning if the &lt;code&gt;aws&lt;/code&gt; properties do not allow it.
+The settings can still be saved, so an administrator can allow them afterwards, but every AWS call is refused until they are allowed.&lt;/p&gt;
+&lt;p&gt;Choose an identity, or a role, that can only do what Stroom needs: read the tables an Athena Data Connection queries, or read and write the one bucket an S3 volume uses.&lt;/p&gt;
+&lt;h2 id=&#34;who-uses-the-credential&#34;&gt;Who Uses the Credential&lt;/h2&gt;
+&lt;p&gt;A stored credential is looked up when a query, task or stream first calls AWS, and is kept until it ends, so a changed or deleted key, or a changed &lt;em&gt;Use&lt;/em&gt; permission, applies from the next query, task or stream.&lt;/p&gt;
+&lt;ul&gt;
+&lt;li&gt;&lt;strong&gt;Athena&lt;/strong&gt; - The user running the query needs &lt;em&gt;Use&lt;/em&gt; permission on the credential, as well as on the Data Connection.&lt;/li&gt;
+&lt;li&gt;&lt;strong&gt;S3 Config documents&lt;/strong&gt; - The 
+
+
+
+
+
+
+
+  
+  
+
+  
+  
+
+  
+  
+  
+
+  
+  
+
+  
+  
+
+  
+
+    
+    
+
+    
+      
+      
+      
+
+      
+      &lt;a href=&#34;../../docs/reference-section/pipeline-elements#s3appender&#34; class=&#34;&#34; style=&#34;&#34; title=&#34;&#34;&gt;
+        &lt;span class=&#34;stroom-theme-dark pipeline-element&#34; title=&#34;S3Appender &amp;#34;S3Appender&amp;#34;&#34; &gt;
+          &lt;span class=&#34;pipeline-element-content&#34; &gt;
+            &lt;span class=&#34;pipeline-element-icon&#34;&gt;
+              &lt;span class=&#34;stroom-icon inline-svg-button icon-button  &#34; &gt;
+    &lt;span class=&#34;face&#34; title=&#34;S3&#34;&gt;&lt;svg viewBox=&#34;0 0 70 70&#34; xml:space=&#34;preserve&#34; xmlns=&#34;http://www.w3.org/2000/svg&#34;&gt;&lt;path d=&#34;m63.95 15.786c0 4.006-12.963 7.238-28.949 7.238-15.988 0-28.951-3.232-28.951-7.238l9.65 43.839c0 2.672 8.637 4.826 19.301 4.826 10.662 0 19.299-2.154 19.299-4.826l9.65-43.839z&#34; clip-rule=&#34;evenodd&#34; fill=&#34;var(--icon-colour__green)&#34; fill-rule=&#34;evenodd&#34;/&gt;&lt;path d=&#34;m63.95 12.786c0-4.004-12.963-7.237-28.949-7.237-15.988 0-28.951 3.233-28.951 7.237 0 4.006 12.963 7.238 28.951 7.238 15.986 0 28.949-3.232 28.949-7.238z&#34; clip-rule=&#34;evenodd&#34; fill=&#34;var(--icon-colour__green)&#34; fill-rule=&#34;evenodd&#34;/&gt;&lt;/svg&gt; &lt;/span&gt;
+  &lt;/span&gt;
+            &lt;/span&gt;
+            &lt;span class=&#34;pipeline-element-text&#34;&gt;S3Appender&lt;/span&gt;
+          &lt;/span&gt;
+        &lt;/span&gt;
+      &lt;/a&gt;
+
+      
+      &lt;span style=&#34;display:none;&#34; class=&#34;USED FOR SPLITTING&#34; &gt;&lt;/span&gt;
+
+    
+  
+
+
+
+
+
+
+ runs as the pipeline&amp;rsquo;s run-as user, who needs &lt;em&gt;Use&lt;/em&gt; permission on the credential.&lt;/li&gt;
+&lt;li&gt;&lt;strong&gt;S3 volumes&lt;/strong&gt; - Volumes are used by Stroom itself, not by a user.&lt;/li&gt;
+&lt;/ul&gt;
+&lt;p&gt;Whoever saves a Data Connection, S3 Config document or S3 volume also needs &lt;em&gt;Use&lt;/em&gt; permission on its credential when they change the credential, role, External ID, or the settings beside them (the Athena settings, or the S3 client settings).
+These decide where the key, and the work of everyone who uses it, is sent.
+Saving other changes, such as a volume&amp;rsquo;s status or a document&amp;rsquo;s description, needs no &lt;em&gt;Use&lt;/em&gt; permission.&lt;/p&gt;
+&lt;p&gt;When a role is assumed, the role session is named after the subject ID of the user running an Athena query, e.g. &lt;code&gt;stroom-user-jbloggs&lt;/code&gt;, so AWS CloudTrail shows who ran it.
+Pipeline and volume work names the session after the Stroom node, e.g. &lt;code&gt;stroom-node-node1a&lt;/code&gt;.
+The prefixes keep a user and a node with the same name apart.
+Users cannot choose the session name.&lt;/p&gt;
+&lt;p&gt;Each Athena query assumes its role afresh, so a busy Data Connection makes many STS calls.
+Keep this in mind for STS quotas and CloudTrail volume.&lt;/p&gt;
+&lt;h2 id=&#34;administration&#34;&gt;Administration&lt;/h2&gt;
+&lt;p&gt;An administrator decides which profiles and roles Athena Data Connections and S3 Config documents may use, and whether they may use Stroom&amp;rsquo;s own identity, with these properties under &lt;code&gt;stroom.aws&lt;/code&gt;.
+See &lt;a href=&#34;../../docs/user-guide/properties/&#34;&gt;Properties&lt;/a&gt;.&lt;/p&gt;
+&lt;p&gt;S3 volumes are not limited by these properties, as only a user with the &lt;em&gt;Manage Volumes&lt;/em&gt; permission can change one: a volume may use Stroom&amp;rsquo;s own identity, any profile on the nodes, and any role.
+A volume&amp;rsquo;s profile name is typed rather than chosen from a list, and must be defined on every node that reads or writes the volume.
+The &lt;a href=&#34;#older-s3-settings&#34;&gt;rules for S3 settings&lt;/a&gt; still apply to volumes.&lt;/p&gt;
+&lt;table&gt;
+&lt;thead&gt;
+&lt;tr&gt;
+&lt;th&gt;Property&lt;/th&gt;
+&lt;th&gt;Default&lt;/th&gt;
+&lt;th&gt;Purpose&lt;/th&gt;
+&lt;/tr&gt;
+&lt;/thead&gt;
+&lt;tbody&gt;
+&lt;tr&gt;
+&lt;td&gt;&lt;code&gt;allowDefaultCredentials&lt;/code&gt;&lt;/td&gt;
+&lt;td&gt;&lt;code&gt;false&lt;/code&gt;&lt;/td&gt;
+&lt;td&gt;Whether Stroom&amp;rsquo;s default AWS identity may be used, chosen directly or reached through S3 client settings that hold no key of their own.&lt;/td&gt;
+&lt;/tr&gt;
+&lt;tr&gt;
+&lt;td&gt;&lt;code&gt;allowedProfiles&lt;/code&gt;&lt;/td&gt;
+&lt;td&gt;None&lt;/td&gt;
+&lt;td&gt;The names of the AWS profiles that may be used, matched exactly, e.g. &lt;code&gt;athena-readonly&lt;/code&gt;. With none, no profile may be used.&lt;/td&gt;
+&lt;/tr&gt;
+&lt;tr&gt;
+&lt;td&gt;&lt;code&gt;allowedRoleArns&lt;/code&gt;&lt;/td&gt;
+&lt;td&gt;None&lt;/td&gt;
+&lt;td&gt;Regular expressions that the ARN of a role must match one of before it may be assumed, e.g. &lt;code&gt;^arn:aws:iam::123456789012:role/Stroom.*$&lt;/code&gt;. With none, no role may be assumed.&lt;/td&gt;
+&lt;/tr&gt;
+&lt;/tbody&gt;
+&lt;/table&gt;
+&lt;p&gt;Everything is off by default.
+Profiles and Stroom&amp;rsquo;s own identity belong to the Stroom server, so without these controls any user who can create a document could reach whatever they can.&lt;/p&gt;
+&lt;p&gt;A profile must be defined on every Stroom node that may make the AWS call.&lt;/p&gt;
+
+
+
+&lt;div class=&#34;alert alert-warning&#34; role=&#34;alert&#34;&gt;
+  &lt;h4 class=&#34;alert-heading&#34;&gt;Warning&lt;/h4&gt;
+  &lt;div class=&#34;alert-content&#34;&gt;
+
+
+
+
+&lt;p&gt;S3 Config documents whose settings hold no credentials have always used Stroom&amp;rsquo;s default AWS identity.
+They now stop working until &lt;code&gt;aws.allowDefaultCredentials&lt;/code&gt; is set to &lt;code&gt;true&lt;/code&gt;, so set it before upgrading if you rely on it, or give them a stored credential or profile.
+Likewise, add any role their settings assume to &lt;code&gt;aws.allowedRoleArns&lt;/code&gt;, and any profile they name to &lt;code&gt;aws.allowedProfiles&lt;/code&gt;.&lt;/p&gt;
+
+
+  &lt;/div&gt;
+&lt;/div&gt;
+
+&lt;p&gt;At startup Stroom checks every S3 Config document against these properties and the &lt;a href=&#34;#older-s3-settings&#34;&gt;rules for S3 settings&lt;/a&gt;, and every S3 volume that is not closed against the rules for S3 settings.
+It logs an &lt;code&gt;ERROR&lt;/code&gt; for each one that would be refused, naming it and the problem, and the property to set where one would allow it.
+The check changes nothing and does not stop Stroom starting.&lt;/p&gt;
+&lt;h3 id=&#34;what-the-properties-do-not-limit&#34;&gt;What the Properties Do Not Limit&lt;/h3&gt;
+&lt;p&gt;Keep these in mind when deciding what to allow:&lt;/p&gt;
+&lt;ul&gt;
+&lt;li&gt;&lt;strong&gt;They apply to everyone.&lt;/strong&gt;
+Stroom&amp;rsquo;s own identity, an allowed profile and an allowed role can be used by every user who can create a Data Connection or S3 Config document.
+S3 volumes can use Stroom&amp;rsquo;s own identity, for example an EC2 instance role or an EKS service account role, without &lt;code&gt;allowDefaultCredentials&lt;/code&gt;; turn it on only if documents need it too, as pipeline authors could then write anywhere that identity can, including the volumes&amp;rsquo; buckets.&lt;/li&gt;
+&lt;li&gt;&lt;strong&gt;Users choose the External ID.&lt;/strong&gt;
+If roles for several teams trust the same identity with different External IDs, a user who knows another team&amp;rsquo;s External ID can assume that team&amp;rsquo;s role, if &lt;code&gt;allowedRoleArns&lt;/code&gt; allows it.
+Make &lt;code&gt;allowedRoleArns&lt;/code&gt; match only the roles Stroom users should have, rather than a broad pattern.&lt;/li&gt;
+&lt;li&gt;&lt;strong&gt;Credentials are named, not fixed.&lt;/strong&gt;
+A document or volume refers to its credential by name.
+If a credential is deleted or renamed, a user who can create credentials can create a new one with the old name, and documents and volumes naming it then use the new key.
+Limit who can create credentials, and check documents and volumes that named a credential before reusing its name.&lt;/li&gt;
+&lt;li&gt;&lt;strong&gt;The check tells users what is allowed.&lt;/strong&gt;
+Any user can ask Stroom whether an identity is allowed, so the allowed profile names are not secret, and the role patterns can be found by trying role ARNs.
+When a role cannot be assumed, users see the role and the AWS error code; AWS&amp;rsquo;s own message, which can name Stroom&amp;rsquo;s own role, is only logged.&lt;/li&gt;
+&lt;/ul&gt;
+&lt;h3 id=&#34;example-a-read-only-role-from-a-profile&#34;&gt;Example: a Read-Only Role from a Profile&lt;/h3&gt;
+&lt;p&gt;A profile can itself assume a role, using a key held only on the Stroom nodes.
+For example, in &lt;code&gt;~/.aws/config&lt;/code&gt; on every node:&lt;/p&gt;
+&lt;pre&gt;&lt;code class=&#34;language-ini&#34;&gt;[profile stroom-base]
+region = eu-west-2
+
+[profile athena-readonly]
+role_arn = arn:aws:iam::123456789012:role/StroomAthenaReadOnly
+source_profile = stroom-base
+&lt;/code&gt;&lt;/pre&gt;
+&lt;p&gt;With the key of &lt;code&gt;stroom-base&lt;/code&gt; in &lt;code&gt;~/.aws/credentials&lt;/code&gt;, allow the profile:&lt;/p&gt;
+&lt;pre&gt;&lt;code class=&#34;language-yaml&#34;&gt;appConfig:
+  aws:
+    allowedProfiles:
+    - &amp;quot;athena-readonly&amp;quot;
+&lt;/code&gt;&lt;/pre&gt;
+&lt;p&gt;An Athena Data Connection can then choose &lt;em&gt;AWS profile&lt;/em&gt; &lt;code&gt;athena-readonly&lt;/code&gt;, and only reach what that role can.
+The role in a profile is set by whoever writes the node&amp;rsquo;s AWS files, so &lt;code&gt;allowedRoleArns&lt;/code&gt; does not apply to it.&lt;/p&gt;
+&lt;h2 id=&#34;older-s3-settings&#34;&gt;Older S3 Settings&lt;/h2&gt;
+&lt;p&gt;The S3 client settings JSON of S3 Config documents and S3 volumes can still hold &lt;code&gt;credentials&lt;/code&gt; and &lt;code&gt;assumeRole&lt;/code&gt;, as before.
+They are used when &lt;em&gt;AWS Identity&lt;/em&gt; is &lt;em&gt;Credentials in the S3 client settings below&lt;/em&gt;, and they follow the same rules.
+For an S3 Config document, a &lt;code&gt;default&lt;/code&gt; credential, or none at all, is Stroom&amp;rsquo;s default identity, a &lt;code&gt;profile&lt;/code&gt; credential must name an allowed profile, and a role in &lt;code&gt;assumeRole&lt;/code&gt; must be allowed in &lt;code&gt;aws.allowedRoleArns&lt;/code&gt;.
+An &lt;code&gt;assumeRole&lt;/code&gt; must have a &lt;code&gt;request&lt;/code&gt; with a &lt;code&gt;roleArn&lt;/code&gt;.&lt;/p&gt;
+&lt;p&gt;These settings cannot be used alongside a chosen &lt;em&gt;AWS Identity&lt;/em&gt;, and the document is refused if it has both.&lt;/p&gt;
+&lt;p&gt;To protect the server&amp;rsquo;s own identity, S3 client settings may not:&lt;/p&gt;
+&lt;ul&gt;
+&lt;li&gt;name a file on the Stroom server, in &lt;code&gt;profileFilePath&lt;/code&gt; or &lt;code&gt;webIdentityTokenFile&lt;/code&gt;;&lt;/li&gt;
+&lt;li&gt;set &lt;code&gt;endpointOverride&lt;/code&gt;, or &lt;code&gt;httpConfiguration.trustAllCertificatesEnabled&lt;/code&gt;, when requests are signed with Stroom&amp;rsquo;s own identity or a profile, as a signed request sent to another host, or read on the way, could be replayed to AWS;&lt;/li&gt;
+&lt;li&gt;set &lt;code&gt;assumeRole.clientConfig.endpointOverride&lt;/code&gt; when the STS client uses Stroom&amp;rsquo;s own identity;&lt;/li&gt;
+&lt;li&gt;set &lt;code&gt;assumeRole.request.roleSessionName&lt;/code&gt;, the web identity &lt;code&gt;roleSessionName&lt;/code&gt;, or the request&amp;rsquo;s &lt;code&gt;tags&lt;/code&gt;, &lt;code&gt;transitiveTagKeys&lt;/code&gt;, &lt;code&gt;sourceIdentity&lt;/code&gt; or &lt;code&gt;providedContexts&lt;/code&gt;, as IAM policies can grant access on them.&lt;/li&gt;
+&lt;/ul&gt;
+&lt;p&gt;A stored credential can be used with any endpoint, e.g. for an S3-compatible service.&lt;/p&gt;
+&lt;h3 id=&#34;moving-a-key-into-the-credentials-store&#34;&gt;Moving a Key into the Credentials Store&lt;/h3&gt;
+&lt;p&gt;A secret key held in the S3 client settings can be read by anyone who can read the document, so the screen warns about it.
+To move it:&lt;/p&gt;
+&lt;ol&gt;
+&lt;li&gt;Create an &lt;em&gt;AWS Access Key&lt;/em&gt; credential holding the access key ID and secret access key, see &lt;a href=&#34;../../docs/user-guide/security/credentials/&#34;&gt;Credentials&lt;/a&gt;.&lt;/li&gt;
+&lt;li&gt;Give &lt;em&gt;Use&lt;/em&gt; permission on it to the users who need it: the run-as users of pipelines using an S3 Config document, or the administrators who manage S3 volumes.&lt;/li&gt;
+&lt;li&gt;In the document, choose &lt;em&gt;AWS Identity&lt;/em&gt; &lt;em&gt;Stored credential&lt;/em&gt; and the new credential.
+If the settings assumed a role, enter it in &lt;em&gt;Role ARN&lt;/em&gt; (and &lt;em&gt;External ID&lt;/em&gt;), and for an S3 Config document allow it in &lt;code&gt;aws.allowedRoleArns&lt;/code&gt;.&lt;/li&gt;
+&lt;li&gt;Remove &lt;code&gt;credentials&lt;/code&gt; and &lt;code&gt;assumeRole&lt;/code&gt; from the S3 client settings JSON, and save.&lt;/li&gt;
+&lt;/ol&gt;
 
       </description>
     </item>

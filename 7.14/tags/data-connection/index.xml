@@ -219,10 +219,11 @@ Default: &lt;code&gt;default&lt;/code&gt;.&lt;/dd&gt;
 &lt;dd&gt;The S3 URI query results are written to, e.g. &lt;code&gt;s3://my-bucket/athena/&lt;/code&gt;.
 Leave it empty to use the workgroup&amp;rsquo;s.
 It must match one of the patterns an administrator has allowed in the &lt;code&gt;stroom.dataConnection.allowedAthenaOutputLocations&lt;/code&gt; property; with none, it must be left empty.&lt;/dd&gt;
-&lt;dt&gt;&lt;em&gt;Credential&lt;/em&gt;&lt;/dt&gt;
-&lt;dd&gt;The &lt;em&gt;AWS Access Key&lt;/em&gt; &lt;a href=&#34;../../docs/user-guide/security/credentials/&#34;&gt;credential&lt;/a&gt; to query with.
-You need &lt;em&gt;Use&lt;/em&gt; permission on it, as does anyone who queries this Data Connection.
-With none, Stroom&amp;rsquo;s own AWS identity is used, but only if an administrator has turned on the &lt;code&gt;stroom.dataConnection.allowDefaultAwsCredentials&lt;/code&gt; property.&lt;/dd&gt;
+&lt;dt&gt;&lt;em&gt;AWS Identity&lt;/em&gt;&lt;/dt&gt;
+&lt;dd&gt;The AWS identity to query with: a stored &lt;em&gt;AWS Access Key&lt;/em&gt; credential, an AWS profile or Stroom&amp;rsquo;s default AWS identity, optionally assuming an IAM role.
+See &lt;a href=&#34;../../docs/user-guide/security/aws-identities/&#34;&gt;AWS Identities&lt;/a&gt;.
+With a stored credential, you need &lt;em&gt;Use&lt;/em&gt; permission on it, as does anyone who queries this Data Connection.
+Profiles, roles and Stroom&amp;rsquo;s default identity can only be used if an administrator has allowed them in the &lt;code&gt;stroom.aws&lt;/code&gt; properties.&lt;/dd&gt;
 &lt;dt&gt;&lt;em&gt;Result Reuse (minutes)&lt;/em&gt;&lt;/dt&gt;
 &lt;dd&gt;How old a result of the same query may be and still be reused instead of running the query again.
 Athena bills every run, so this saves cost when the same query is run again.
@@ -257,7 +258,7 @@ Athena takes the time range in its SQL, so it has no time column.&lt;/p&gt;
   &lt;span class=&#34;stroom-button-text&#34;&gt;Test Connection&lt;/span&gt;
 &lt;/span&gt;
  runs no query, as every query is billed.
-It looks up the workgroup and the database, which checks the credential, region, workgroup and database.
+It looks up the workgroup and the database, which checks the AWS identity, region, workgroup and database.
 It reports the workgroup&amp;rsquo;s data scan limit and result location, or that none is set, and whether the workgroup enforces its own settings.&lt;/p&gt;
 &lt;h2 id=&#34;writing-the-sql&#34;&gt;Writing the SQL&lt;/h2&gt;
 &lt;p&gt;The SQL is a single statement that returns rows, given in a triple-quoted &lt;code&gt;sql&lt;/code&gt; clause, e.g.&lt;/p&gt;
@@ -312,7 +313,7 @@ It is the only limit Athena enforces exactly, whatever a Data Connection&amp;rsq
 &lt;li&gt;The region and workgroup must match one of the &lt;code&gt;stroom.dataConnection.allowedAthenaWorkGroups&lt;/code&gt; patterns.&lt;/li&gt;
 &lt;li&gt;An output location must match one of the &lt;code&gt;stroom.dataConnection.allowedAthenaOutputLocations&lt;/code&gt; patterns.
 Every query writes its full result there, with the AWS identity of the user running it.&lt;/li&gt;
-&lt;li&gt;A Data Connection must name an AWS access key credential, unless &lt;code&gt;stroom.dataConnection.allowDefaultAwsCredentials&lt;/code&gt; is on.
+&lt;li&gt;A Data Connection may only use a profile, role or Stroom&amp;rsquo;s default AWS identity that an administrator has allowed in the &lt;code&gt;stroom.aws&lt;/code&gt; properties, see &lt;a href=&#34;../../docs/user-guide/security/aws-identities/#administration&#34;&gt;AWS Identities&lt;/a&gt;.
 Otherwise any user who can create a document could query whatever Stroom&amp;rsquo;s own AWS identity can read.&lt;/li&gt;
 &lt;li&gt;Use AWS identities that can only read the tables Stroom should query.
 Federated queries pass SQL to connectors that Stroom cannot see into, so their accounts should only be able to read too.&lt;/li&gt;
@@ -962,7 +963,7 @@ Each run applies the rule&amp;rsquo;s time range to the time it runs for, using 
 A View cannot use a Data Connection, so these rules cannot either.&lt;/p&gt;
 &lt;h2 id=&#34;permissions&#34;&gt;Permissions&lt;/h2&gt;
 &lt;p&gt;To query a Data Connection a user needs &lt;em&gt;Use&lt;/em&gt; permission on the document.&lt;/p&gt;
-&lt;p&gt;JDBC, LDAP and Amazon Athena Data Connections name a &lt;a href=&#34;../../docs/user-guide/security/credentials/&#34;&gt;credential&lt;/a&gt; to connect with.
+&lt;p&gt;JDBC and LDAP Data Connections name a &lt;a href=&#34;../../docs/user-guide/security/credentials/&#34;&gt;credential&lt;/a&gt; to connect with, and Amazon Athena Data Connections may, see &lt;a href=&#34;../../docs/user-guide/security/aws-identities/&#34;&gt;AWS Identities&lt;/a&gt;.
 The credential is used as the user running the query, who needs &lt;em&gt;Use&lt;/em&gt; permission on the credential too.
 A credential that does not exist and one the user may not use give the same error, so the names of credentials cannot be discovered this way.&lt;/p&gt;
 &lt;p&gt;Testing a connection, and detecting the columns or attributes of the data, use the settings being edited with the credential they name.
@@ -1022,11 +1023,6 @@ See &lt;a href=&#34;../../docs/user-guide/properties/&#34;&gt;Properties&lt;/a&g
 &lt;td&gt;Regular expressions an Athena output location must match one of. With none, Data Connections may not set one and the workgroup&amp;rsquo;s is used.&lt;/td&gt;
 &lt;/tr&gt;
 &lt;tr&gt;
-&lt;td&gt;&lt;code&gt;allowDefaultAwsCredentials&lt;/code&gt;&lt;/td&gt;
-&lt;td&gt;&lt;code&gt;false&lt;/code&gt;&lt;/td&gt;
-&lt;td&gt;Whether an Athena Data Connection with no credential may use Stroom&amp;rsquo;s own AWS identity.&lt;/td&gt;
-&lt;/tr&gt;
-&lt;tr&gt;
 &lt;td&gt;&lt;code&gt;allowedLdapUrlPatterns&lt;/code&gt;&lt;/td&gt;
 &lt;td&gt;None&lt;/td&gt;
 &lt;td&gt;Regular expressions an LDAP URL must match one of, e.g. &lt;code&gt;^ldaps://directory\.example\.org:636$&lt;/code&gt;. With none, no LDAP connection is allowed.&lt;/td&gt;
@@ -1074,6 +1070,7 @@ See &lt;a href=&#34;../../docs/user-guide/properties/&#34;&gt;Properties&lt;/a&g
 &lt;/tbody&gt;
 &lt;/table&gt;
 &lt;p&gt;With the defaults, no JDBC, Athena or LDAP connection is allowed until an administrator allows one.
+Which AWS profiles, roles and default identity Athena Data Connections may use is set by the &lt;code&gt;stroom.aws&lt;/code&gt; properties, see &lt;a href=&#34;../../docs/user-guide/security/aws-identities/#administration&#34;&gt;AWS Identities&lt;/a&gt;.
 CSV and Excel Data Connections need no setting.&lt;/p&gt;
 &lt;h2 id=&#34;example-pack&#34;&gt;Example Pack&lt;/h2&gt;
 &lt;p&gt;The Stroom repository holds an import pack of example Data Connections and queries, &lt;code&gt;stroom-data-connection/DataConnection-Examples.zip&lt;/code&gt;, for trying them out in a development or test Stroom.
