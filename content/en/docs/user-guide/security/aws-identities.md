@@ -84,6 +84,7 @@ An administrator decides which profiles and roles Athena Data Connections and S3
 See [Properties]({{< relref "docs/user-guide/properties" >}}).
 
 S3 volumes are not limited by these properties, as only a user with the _Manage Volumes_ permission can change one: a volume may use Stroom's own identity, any profile on the nodes, and any role.
+A volume's profile name is typed rather than chosen from a list, and must be defined on every node that reads or writes the volume.
 The [rules for S3 settings](#older-s3-settings) still apply to volumes.
 
 | Property | Default | Purpose |
