@@ -225,7 +225,7 @@ A View cannot use a Data Connection, so these rules cannot either.
 
 To query a Data Connection a user needs _Use_ permission on the document.
 
-JDBC, LDAP and Amazon Athena Data Connections name a [credential]({{< relref "docs/user-guide/security/credentials" >}}) to connect with.
+JDBC and LDAP Data Connections name a [credential]({{< relref "docs/user-guide/security/credentials" >}}) to connect with, and Amazon Athena Data Connections may, see [AWS Identities]({{< relref "docs/user-guide/security/aws-identities" >}}).
 The credential is used as the user running the query, who needs _Use_ permission on the credential too.
 A credential that does not exist and one the user may not use give the same error, so the names of credentials cannot be discovered this way.
 
@@ -250,7 +250,6 @@ See [Properties]({{< relref "docs/user-guide/properties" >}}).
 | `driverDirectory` | None | A directory of extra JDBC driver jars, for databases other than MySQL and PostgreSQL, whose drivers Stroom ships. Needs a restart. |
 | `allowedAthenaWorkGroups` | None | Regular expressions an Amazon Athena `region/workgroup` must match one of, e.g. `^eu-west-2/stroom-.*$`. With none, no Athena connection is allowed. |
 | `allowedAthenaOutputLocations` | None | Regular expressions an Athena output location must match one of. With none, Data Connections may not set one and the workgroup's is used. |
-| `allowDefaultAwsCredentials` | `false` | Whether an Athena Data Connection with no credential may use Stroom's own AWS identity. |
 | `allowedLdapUrlPatterns` | None | Regular expressions an LDAP URL must match one of, e.g. `^ldaps://directory\.example\.org:636$`. With none, no LDAP connection is allowed. |
 | `allowPlainLdap` | `false` | Whether an LDAP Data Connection may connect with plain `ldap://` and no StartTLS, sending its password and results unencrypted. |
 | `maxStoredDataSize` | `5M` (5 MiB) | The most CSV or Excel data a Data Connection may hold. |
@@ -262,6 +261,7 @@ See [Properties]({{< relref "docs/user-guide/properties" >}}).
 | `tableCache` | 10 entries, for 10 minutes unused | The rows read from the CSV or Excel data of each Data Connection. |
 
 With the defaults, no JDBC, Athena or LDAP connection is allowed until an administrator allows one.
+Which AWS profiles, roles and default identity Athena Data Connections may use is set by the `stroom.aws` properties, see [AWS Identities]({{< relref "docs/user-guide/security/aws-identities#administration" >}}).
 CSV and Excel Data Connections need no setting.
 
 

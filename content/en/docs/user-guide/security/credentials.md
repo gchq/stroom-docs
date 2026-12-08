@@ -13,6 +13,7 @@ Sometimes Stroom needs to connect to other systems:
 * Git repositories
 * Stroom AI connections
 * [Data Connections]({{< relref "docs/user-guide/search/data-sources/data-connections" >}}) to databases, Amazon Athena and LDAP directories
+* Amazon S3, for S3 Config documents and S3 volumes
 * In the future, all credentials for third-party systems will be managed by this user-interface.
 
 The Credentials module is intended to centralise the management of these
@@ -39,6 +40,8 @@ Different systems can use different types of credentials.
 | JDBC Data Connection       | {{< stroom-icon "ok.svg" >}} |                              |                              |                              |                              |
 | LDAP Data Connection       | {{< stroom-icon "ok.svg" >}} |                              |                              |                              |                              |
 | Amazon Athena Data Connection |                           |                              |                              |                              | {{< stroom-icon "ok.svg" >}} |
+| S3 Config                  |                              |                              |                              |                              | {{< stroom-icon "ok.svg" >}} |
+| S3 Volume                  |                              |                              |                              |                              | {{< stroom-icon "ok.svg" >}} |
 
 
 ### Username / Password
@@ -108,5 +111,6 @@ Select the keystore and upload it to enter it into Stroom.
 
 ### AWS Access Key
 
-An AWS access key ID and its secret access key, for connecting to AWS services such as Amazon Athena.
+An AWS access key ID and its secret access key, for connecting to AWS services such as Amazon Athena and Amazon S3.
 Use the keys of an AWS identity that can only do what Stroom needs, e.g. read the tables an Athena Data Connection should query.
+See [AWS Identities]({{< relref "aws-identities" >}}) for how they are chosen, and who needs _Use_ permission on them.

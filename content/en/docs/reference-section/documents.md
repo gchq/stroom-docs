@@ -100,7 +100,8 @@ Defines the settings required to connect to an OpenAI-compatible API and interac
 * Icon: {{< stroom-icon "document/S3.svg" >}}
 * Type: `S3Config`
 
-Defines the config for S3
+Defines the S3 client settings that the {{< pipe-elm "S3Appender" >}} pipeline element writes to S3 with: the AWS identity to call AWS with, and JSON settings such as the region, bucket name and key patterns, and endpoint.
+See [AWS Identities]({{< relref "docs/user-guide/security/aws-identities" >}}).
 
 
 ### Script
