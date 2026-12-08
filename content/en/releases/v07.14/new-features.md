@@ -37,6 +37,7 @@ select name, joined
 Named placeholders such as `:team` take query parameters, and `:from` and `:to` take the query's time range, without ever changing the SQL or filter itself.
 
 Data Connections connect with credentials held in the Credentials store, which gains an _AWS Access Key_ type for Amazon Athena.
+Athena Data Connections, like S3 Config documents and S3 volumes, choose their AWS identity: a stored credential, an AWS profile or Stroom's default AWS identity, optionally assuming an IAM role, see [AWS Identities]({{< relref "docs/user-guide/security/aws-identities" >}}).
 A user needs _Use_ permission on both the Data Connection and its credential to query it.
 No JDBC, Athena or LDAP connection is allowed until an administrator allows it with the new `dataConnection` properties, see [Upgrade Notes]({{< relref "./upgrade-notes#new-dataconnection-properties" >}}).
 
