@@ -63,12 +63,15 @@ A stored credential is looked up when a query, task or stream first calls AWS, a
 
 * **Athena** - The user running the query needs _Use_ permission on the credential, as well as on the Data Connection.
 * **S3 Config documents** - The {{< pipe-elm "S3Appender" >}} runs as the pipeline's run-as user, who needs _Use_ permission on the credential.
-* **S3 volumes** - Volumes are used by Stroom itself, not by a user, so the user saving the volume needs _Use_ permission on the credential instead.
-  This is checked when the credential, role, external ID or S3 client settings of a volume change, as they decide where the key is sent.
-  Changing only a volume's status needs no _Use_ permission.
+* **S3 volumes** - Volumes are used by Stroom itself, not by a user.
+
+Whoever saves a Data Connection, S3 Config document or S3 volume also needs _Use_ permission on its credential when they change the credential, role, External ID, or the settings beside them (the Athena settings, or the S3 client settings).
+These decide where the key, and the work of everyone who uses it, is sent.
+Saving other changes, such as a volume's status or a document's description, needs no _Use_ permission.
 
 When a role is assumed, the role session is named after the subject ID of the user running an Athena query, e.g. `stroom-jbloggs`, so AWS CloudTrail shows who ran it.
 Pipeline and volume work names the session after the Stroom node, e.g. `stroom-node1a`.
+Users cannot choose the session name.
 
 
 ## Administration
@@ -96,6 +99,26 @@ Likewise, add any role their settings assume to `aws.allowedRoleArns`, and any p
 At startup Stroom checks every S3 volume that is not closed, and every S3 Config document, against these properties and the [rules for S3 settings](#older-s3-settings).
 It logs an `ERROR` for each one that would be refused, naming it and the problem, and the property to set where one would allow it.
 The check changes nothing and does not stop Stroom starting.
+
+
+### What the Properties Do Not Limit
+
+Keep these in mind when deciding what to allow:
+
+* **They apply to everyone.**
+  Stroom's own identity, an allowed profile and an allowed role can be used by every user who can create a Data Connection or S3 Config document, not only by S3 volumes.
+  If S3 volumes sign with Stroom's own identity, for example an EC2 instance role or an EKS service account role, turning on `allowDefaultCredentials` for them also lets pipeline authors write anywhere that identity can, including the volumes' buckets.
+  Give that identity only the access Stroom needs, or give the volumes a stored credential instead, so `allowDefaultCredentials` can stay off.
+* **Users choose the External ID.**
+  If roles for several teams trust the same identity with different External IDs, a user who knows another team's External ID can assume that team's role, if `allowedRoleArns` allows it.
+  Make `allowedRoleArns` match only the roles Stroom users should have, rather than a broad pattern.
+* **Credentials are named, not fixed.**
+  A document or volume refers to its credential by name.
+  If a credential is deleted or renamed, a user who can create credentials can create a new one with the old name, and documents and volumes naming it then use the new key.
+  Limit who can create credentials, and check documents and volumes that named a credential before reusing its name.
+* **The check tells users what is allowed.**
+  Any user can ask Stroom whether an identity is allowed, so the allowed profile names and role patterns are not secret.
+  AWS's own error messages, which can name Stroom's own role, are shown to the user running a query.
 
 
 ### Example: a Read-Only Role from a Profile
@@ -137,7 +160,8 @@ To protect the server's own identity, S3 client settings may not:
 
 * name a file on the Stroom server, in `profileFilePath` or `webIdentityTokenFile`;
 * set `endpointOverride`, or `httpConfiguration.trustAllCertificatesEnabled`, when requests are signed with Stroom's own identity or a profile, as a signed request sent to another host, or read on the way, could be replayed to AWS;
-* set `assumeRole.clientConfig.endpointOverride` when the STS client uses Stroom's own identity.
+* set `assumeRole.clientConfig.endpointOverride` when the STS client uses Stroom's own identity;
+* set `assumeRole.request.roleSessionName`, the web identity `roleSessionName`, or the request's `tags`, `transitiveTagKeys`, `sourceIdentity` or `providedContexts`, as IAM policies can grant access on them.
 
 A stored credential can be used with any endpoint, e.g. for an S3-compatible service.
 
