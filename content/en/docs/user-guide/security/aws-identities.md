@@ -69,15 +69,23 @@ Whoever saves a Data Connection, S3 Config document or S3 volume also needs _Use
 These decide where the key, and the work of everyone who uses it, is sent.
 Saving other changes, such as a volume's status or a document's description, needs no _Use_ permission.
 
-When a role is assumed, the role session is named after the subject ID of the user running an Athena query, e.g. `stroom-jbloggs`, so AWS CloudTrail shows who ran it.
-Pipeline and volume work names the session after the Stroom node, e.g. `stroom-node1a`.
+When a role is assumed, the role session is named after the subject ID of the user running an Athena query, e.g. `stroom-user-jbloggs`, so AWS CloudTrail shows who ran it.
+Pipeline and volume work names the session after the Stroom node, e.g. `stroom-node-node1a`.
+The prefixes keep a user and a node with the same name apart.
 Users cannot choose the session name.
+
+Each Athena query assumes its role afresh, so a busy Data Connection makes many STS calls.
+Keep this in mind for STS quotas and CloudTrail volume.
 
 
 ## Administration
 
-An administrator decides which profiles and roles may be used, and whether Stroom's own identity may be used, with these properties under `stroom.aws`.
+An administrator decides which profiles and roles Athena Data Connections and S3 Config documents may use, and whether they may use Stroom's own identity, with these properties under `stroom.aws`.
 See [Properties]({{< relref "docs/user-guide/properties" >}}).
+
+S3 volumes are not limited by these properties, as only a user with the _Manage Volumes_ permission can change one: a volume may use Stroom's own identity, any profile on the nodes, and any role.
+A volume's profile name is typed rather than chosen from a list, and must be defined on every node that reads or writes the volume.
+The [rules for S3 settings](#older-s3-settings) still apply to volumes.
 
 | Property | Default | Purpose |
 |----------|---------|---------|
@@ -91,12 +99,12 @@ Profiles and Stroom's own identity belong to the Stroom server, so without these
 A profile must be defined on every Stroom node that may make the AWS call.
 
 {{% warning %}}
-S3 volumes and S3 Config documents whose settings hold no credentials have always used Stroom's default AWS identity.
+S3 Config documents whose settings hold no credentials have always used Stroom's default AWS identity.
 They now stop working until `aws.allowDefaultCredentials` is set to `true`, so set it before upgrading if you rely on it, or give them a stored credential or profile.
 Likewise, add any role their settings assume to `aws.allowedRoleArns`, and any profile they name to `aws.allowedProfiles`.
 {{% /warning %}}
 
-At startup Stroom checks every S3 volume that is not closed, and every S3 Config document, against these properties and the [rules for S3 settings](#older-s3-settings).
+At startup Stroom checks every S3 Config document against these properties and the [rules for S3 settings](#older-s3-settings), and every S3 volume that is not closed against the rules for S3 settings.
 It logs an `ERROR` for each one that would be refused, naming it and the problem, and the property to set where one would allow it.
 The check changes nothing and does not stop Stroom starting.
 
@@ -106,9 +114,8 @@ The check changes nothing and does not stop Stroom starting.
 Keep these in mind when deciding what to allow:
 
 * **They apply to everyone.**
-  Stroom's own identity, an allowed profile and an allowed role can be used by every user who can create a Data Connection or S3 Config document, not only by S3 volumes.
-  If S3 volumes sign with Stroom's own identity, for example an EC2 instance role or an EKS service account role, turning on `allowDefaultCredentials` for them also lets pipeline authors write anywhere that identity can, including the volumes' buckets.
-  Give that identity only the access Stroom needs, or give the volumes a stored credential instead, so `allowDefaultCredentials` can stay off.
+  Stroom's own identity, an allowed profile and an allowed role can be used by every user who can create a Data Connection or S3 Config document.
+  S3 volumes can use Stroom's own identity, for example an EC2 instance role or an EKS service account role, without `allowDefaultCredentials`; turn it on only if documents need it too, as pipeline authors could then write anywhere that identity can, including the volumes' buckets.
 * **Users choose the External ID.**
   If roles for several teams trust the same identity with different External IDs, a user who knows another team's External ID can assume that team's role, if `allowedRoleArns` allows it.
   Make `allowedRoleArns` match only the roles Stroom users should have, rather than a broad pattern.
@@ -117,8 +124,8 @@ Keep these in mind when deciding what to allow:
   If a credential is deleted or renamed, a user who can create credentials can create a new one with the old name, and documents and volumes naming it then use the new key.
   Limit who can create credentials, and check documents and volumes that named a credential before reusing its name.
 * **The check tells users what is allowed.**
-  Any user can ask Stroom whether an identity is allowed, so the allowed profile names and role patterns are not secret.
-  AWS's own error messages, which can name Stroom's own role, are shown to the user running a query.
+  Any user can ask Stroom whether an identity is allowed, so the allowed profile names are not secret, and the role patterns can be found by trying role ARNs.
+  When a role cannot be assumed, users see the role and the AWS error code; AWS's own message, which can name Stroom's own role, is only logged.
 
 
 ### Example: a Read-Only Role from a Profile
@@ -152,7 +159,8 @@ The role in a profile is set by whoever writes the node's AWS files, so `allowed
 
 The S3 client settings JSON of S3 Config documents and S3 volumes can still hold `credentials` and `assumeRole`, as before.
 They are used when _AWS Identity_ is _Credentials in the S3 client settings below_, and they follow the same rules.
-A `default` credential, or none at all, is Stroom's default identity, a `profile` credential must name an allowed profile, and a role in `assumeRole` must be allowed in `aws.allowedRoleArns`.
+For an S3 Config document, a `default` credential, or none at all, is Stroom's default identity, a `profile` credential must name an allowed profile, and a role in `assumeRole` must be allowed in `aws.allowedRoleArns`.
+An `assumeRole` must have a `request` with a `roleArn`.
 
 These settings cannot be used alongside a chosen _AWS Identity_, and the document is refused if it has both.
 
@@ -174,5 +182,5 @@ To move it:
 1. Create an _AWS Access Key_ credential holding the access key ID and secret access key, see [Credentials]({{< relref "credentials" >}}).
 1. Give _Use_ permission on it to the users who need it: the run-as users of pipelines using an S3 Config document, or the administrators who manage S3 volumes.
 1. In the document, choose _AWS Identity_ _Stored credential_ and the new credential.
-   If the settings assumed a role, enter it in _Role ARN_ (and _External ID_), and allow it in `aws.allowedRoleArns`.
+   If the settings assumed a role, enter it in _Role ARN_ (and _External ID_), and for an S3 Config document allow it in `aws.allowedRoleArns`.
 1. Remove `credentials` and `assumeRole` from the S3 client settings JSON, and save.
