@@ -64,11 +64,6 @@ Run scheduled index query analytics periodically
 Analytic Executor: Table Builder
 
 
-## Attribute Value Data Retention
-
-Deletes Meta attribute values (additional and less valuable metadata) older than `stroom.data.meta.metaValue.deleteAge`.
-
-
 ## Elastic Index Retention
 
 Logically delete indexed documents in Elasticsearch indexes based on the specified deletion query.
