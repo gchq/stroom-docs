@@ -59,7 +59,7 @@ Choose an identity, or a role, that can only do what Stroom needs: read the tabl
 
 ## Who Uses the Credential
 
-A stored credential is looked up when AWS is called, so a changed key, or a changed _Use_ permission, applies from the next call.
+A stored credential is looked up when a query, task or stream first calls AWS, and is kept until it ends, so a changed or deleted key, or a changed _Use_ permission, applies from the next query, task or stream.
 
 * **Athena** - The user running the query needs _Use_ permission on the credential, as well as on the Data Connection.
 * **S3 Config documents** - The {{< pipe-elm "S3Appender" >}} runs as the pipeline's run-as user, who needs _Use_ permission on the credential.
