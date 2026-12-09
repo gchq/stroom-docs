@@ -485,11 +485,6 @@ appConfig:
       - "Detections"
       - "Meta Data"
       - "Records"
-      metaValue:
-        addAsync: true
-        deleteAge: "P30D"
-        deleteBatchSize: 500
-        flushBatchSize: 500
       rawMetaTypes:
       - "Raw Reference"
       - "Raw Events"
