@@ -61,6 +61,9 @@ If the upgrade fails with `ALGORITHM=INSTANT is not supported`, do the following
 
 When it runs again, the migration sees the columns are already there and goes straight on to copying the values.
 
+If the upgrade fails for any other reason, for example a lost database connection while the values are being copied, Stroom will not start again until the failed migration is removed from `meta_schema_history` as in step 2.
+Each step of the migration can safely be run again, so start Stroom once the cause is fixed.
+
 Attribute values are now kept for as long as the stream is, rather than being deleted after 30 days.
 The jobs _Attribute Value Data Retention_ and _Flush Data Attributes To DB_ have been removed.
 
