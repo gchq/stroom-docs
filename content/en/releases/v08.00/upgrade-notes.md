@@ -27,6 +27,40 @@ The upgrade copies the values from `meta_val` onto `meta`, then drops the `meta_
 `meta_val` only holds the last 30 days of values, so the copy takes about one database statement for each 10,000 streams in that time.
 All nodes must be stopped to upgrade.
 
+{{% warning %}}
+The upgrade drops the `meta_val` and `meta_key` tables, so there is no way back to an earlier version without restoring a backup.
+Back up the database before upgrading.
+{{% /warning %}}
+
+The new columns are added with `ALGORITHM=INSTANT`, so that the upgrade fails rather than spending a long time rebuilding a large `meta` table.
+MySQL cannot add the columns instantly if `meta` has been rebuilt with `ROW_FORMAT=COMPRESSED`, or if the table has already had 64 instant changes.
+If the upgrade fails with `ALGORITHM=INSTANT is not supported`, do the following, then start Stroom again:
+
+1. Add the columns yourself in a maintenance window, which rebuilds the table:
+
+   ```sql
+   alter table meta
+       add column rec_read bigint default null,
+       add column rec_write bigint default null,
+       add column rec_info bigint default null,
+       add column rec_warn bigint default null,
+       add column rec_error bigint default null,
+       add column rec_fatal bigint default null,
+       add column duration bigint default null,
+       add column file_size bigint default null,
+       add column raw_size bigint default null,
+       algorithm=inplace;
+   ```
+
+1. Remove the record of the failed migration, so that Flyway runs it again:
+
+   ```sql
+   delete from meta_schema_history
+   where success = 0;
+   ```
+
+When it runs again, the migration sees the columns are already there and goes straight on to copying the values.
+
 Attribute values are now kept for as long as the stream is, rather than being deleted after 30 days.
 The jobs _Attribute Value Data Retention_ and _Flush Data Attributes To DB_ have been removed.
 
