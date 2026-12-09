@@ -56,7 +56,8 @@ If the upgrade fails with `ALGORITHM=INSTANT is not supported`, do the following
 
    ```sql
    delete from meta_schema_history
-   where success = 0;
+   where version = '08.00.00.005'
+   and success = 0;
    ```
 
 When it runs again, the migration sees the columns are already there and goes straight on to copying the values.
