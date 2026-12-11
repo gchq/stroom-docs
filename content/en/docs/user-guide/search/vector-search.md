@@ -65,6 +65,7 @@ In `Feed = "A" and (Status = "open" or (Content = "phishing" and Type = "email")
 {{% note %}}
 On an Elasticsearch index, a vector field inside a nested object is not narrowed this way.
 The term finds the _k_ nearest documents in the whole index, and the other conditions then keep only those that meet them, which can leave few or none.
+The search shows a warning when this happens.
 {{% /note %}}
 
 ### OR
@@ -95,8 +96,7 @@ Stroom refuses them before the search starts and shows a message, rather than re
 * **`in`**.
   Use `in dictionary`, or OR several `=` terms.
 * **A dictionary or query with too many texts.**
-  Each text becomes a separate search, so a query can hold a limited number of vector texts in all.
-  For a Lucene index the limit is the search property `maxBooleanClauseCount` (1,024 by default); for an Elasticsearch index it is 1,024.
+  Each text is embedded and becomes a separate search, so a query can hold at most 32 vector texts in all.
 
 A saved query that uses any of these needs changing before it will run.
 
