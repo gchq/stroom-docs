@@ -35,7 +35,8 @@ A vector field offers two conditions:
   Each line is one text; blank and repeated lines are left out.
   e.g. `Content in dictionary "Suspicious Phrases"`.
 
-On an Elasticsearch index, `Content = *` finds the documents that have a vector, as on other fields.
+`Content = *` finds the documents that have a vector, as on other fields, and `not Content = *` finds those that do not.
+This is not a vector search, so the rules below do not apply to it, and it gives no text for [reranking](#reranking).
 
 Other conditions, including `!=` and `in`, are refused, as described [below](#what-is-refused).
 
@@ -61,6 +62,11 @@ NOT conditions ANDed with the term narrow the search in the same way, e.g. `and 
 The conditions narrow a vector term inside an OR or a nested AND too.
 In `Feed = "A" and (Status = "open" or (Content = "phishing" and Type = "email"))`, the vector term searches the documents with feed `A` and type `email`.
 
+{{% note %}}
+On an Elasticsearch index, a vector field inside a nested object is not narrowed this way.
+The term finds the _k_ nearest documents in the whole index, and the other conditions then keep only those that meet them, which can leave few or none.
+{{% /note %}}
+
 ### OR
 
 Vector terms can be ORed, with each other or with other terms.
@@ -79,7 +85,7 @@ select Content
 Some queries have no sensible meaning for a search that finds the nearest documents.
 Stroom refuses them before the search starts and shows a message, rather than returning misleading results.
 
-* **A vector term inside a NOT, or with `!=`.**
+* **A vector term inside a NOT, or with `!=`**, other than `*`.
   A vector search finds the nearest documents; it cannot find everything except them.
   The NOT would return nearly the whole index.
 * **Two vector terms in the same AND**, including in an AND nested inside it.
