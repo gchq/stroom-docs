@@ -30,6 +30,7 @@ With a [similarity threshold](#similarity-threshold), the nearest documents that
 A Lucene index holds one vector for a field in each document.
 Text longer than the field's _Segment Size_ is split into segments, each segment is embedded, and the document stores the average of their vectors.
 The vector then stands for the text as a whole, so a long text that is mostly about one thing and briefly about another is less likely to be found for the brief part.
+For the same reason, a NOT or `!=` keeps a long text that has one passage similar to the search text, if the rest of it is not.
 
 
 ## Conditions
@@ -67,6 +68,9 @@ It is the same score on both kinds of index, worked out from the field's similar
 | Cosine, or dot product | (1 + similarity) / 2, so 0.5 means unrelated and 1 means the same direction |
 | Euclidean distance (`l2_norm`) | 1 / (1 + distance²) |
 
+So for cosine, a threshold of 0.8 means a cosine similarity of 0.6.
+On an Elasticsearch index this is not the raw value that the `similarity` option of a `knn` query takes, so a value copied from an Elasticsearch query needs converting.
+
 A good value depends on the embedding model and the data, so try a few searches and look at the scores before choosing one.
 
 A threshold has two effects:
@@ -85,8 +89,11 @@ Maximum inner product gives scores above 1, so it has no 0 to 1 score to compare
 * If a Lucene field's similarity function is changed after it was indexed, each index shard keeps scoring with the function it was indexed with.
   A search that uses the threshold on shards indexed with maximum inner product is refused, with a message to rebuild the index.
 * On an Elasticsearch index, the threshold is not used on a `max_inner_product` field, or on a field of `byte` or `bit` vectors.
+  Nor is it used on a field that the indices matched by the index name map with different similarity functions or element types, for example when an index pattern matches indices made before and after the mapping changed.
   `=` and `in dictionary` on that field still find the nearest documents, without the cut, and the search shows a warning.
   `!=` and NOT on that field are refused.
+
+On an Elasticsearch index the score is worked out by a Painless script in the query, so the cluster must allow inline scripts (`script.allowed_types` must include `inline`, as it does by default).
 
 
 ## Excluding similar documents
@@ -106,6 +113,11 @@ This returns the documents in the feed `AUTH-EVENTS` that are not similar to the
 
 This is not a nearest-neighbour search.
 Stroom checks the similarity of each document that the rest of the query keeps, so it is exact, but it costs more the more documents it checks.
+
+On a Lucene index, one search may make at most 10 million similarity checks on each node, counting each document once for each text it is checked against.
+A search that makes more is stopped with a message to narrow it, for example with a shorter time range or fewer texts.
+The limit is the property `stroom.search.shard.maxVectorSimilarityChecks`.
+On an Elasticsearch index the checks run on the cluster, under the cluster's own limits on search time and memory.
 
 * **Something else must narrow the search.**
   The negated term must be ANDed with a condition that is not a vector term and limits the documents, such as a feed, user or event type.
